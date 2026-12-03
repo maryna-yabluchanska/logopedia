@@ -1,0 +1,1422 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Logopedia – prototyp (podgląd)</title>
+<link rel="preload" as="image" href="ui/input.webp"><link rel="preload" as="image" href="ui/input-glow.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Caveat+Brush&family=Patrick+Hand&display=swap" rel="stylesheet">
+<style>
+/* VOICE: gentle, playful, handmade — a child's sketchbook, for kids 6–8 and their grown-ups
+   IDEA: a doodle notebook: brush-pen ink outlines with charming wobbles, watercolor washes bleeding past the lines
+   PICTURE: the cat friend drawn in naive ink + watercolor; cards look like hand-drawn boxes on white paper
+   COLOUR and TYPE: clean white paper, soft black ink, watercolor peach / sky / butter / pink, coral ink for letters; Caveat Brush + Patrick Hand
+   LAYOUT: one task per screen, big doodle buttons, no shadows, tiny tilts */
+:root{color-scheme:light;--paper:#fff;--ink:#1f1f22;--mute:#6d6d78;--coral:#e8505b;--peach:#f6c08f;--sky:#b7d8f2;--butter:#f9dc8c;--pink:#f5b8c9;--lilac:#d9ccf5;--mint:#bfe8cf;
+  --r1:255px 15px 225px 15px/15px 225px 15px 255px;--r2:15px 225px 15px 255px/255px 15px 225px 15px;--rc:52% 48% 55% 45%/47% 55% 45% 53%}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--paper);color:var(--ink);font:21px/1.4 "Patrick Hand","Comic Sans MS",ui-rounded,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;background:transparent;-webkit-tap-highlight-color:transparent}
+button:disabled{opacity:.4;cursor:not-allowed}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px dashed var(--coral);outline-offset:4px}
+#app{max-width:980px;margin:0 auto;padding:16px max(3vw,14px) 40px}
+h1,h2,h3,.big,.L,.syl,.word .w,.pick .w,.tile b,.stars,.bigstars{font-family:"Caveat Brush","Patrick Hand",cursive;font-weight:400}
+/* hand-drawn frames + watercolor washes */
+.hd{border:2px solid var(--ink);border-radius:var(--r1);position:relative;isolation:isolate;background:transparent}
+.hd2{border-radius:var(--r2)}
+.wash::before{content:"";position:absolute;inset:7px 5px 3px 9px;z-index:-1;border-radius:42% 58% 47% 53%/55% 41% 59% 45%;background:var(--w,var(--butter));opacity:.85;filter:url(#paint)}
+.wash.on::before,.wash:hover::before{opacity:1}
+/* top bar */
+.bar{display:flex;align-items:center;gap:10px;margin-bottom:18px}
+.ib{width:54px;height:54px;border:2px solid var(--ink);border-radius:var(--rc);display:grid;place-items:center;flex:none;position:relative;isolation:isolate}
+.ib svg{width:28px;height:28px;filter:url(#wob)}
+.ib:active{transform:rotate(-6deg)}
+.dots{flex:1;display:flex;gap:8px;flex-wrap:wrap}
+.dot{width:16px;height:16px;border:2px solid var(--ink);border-radius:var(--rc)}
+.dot.done{background:var(--butter)}.dot.now{background:var(--coral)}
+.stars{border:2px solid var(--ink);border-radius:var(--r2);padding:2px 16px;white-space:nowrap;flex:none;font-size:26px;position:relative;isolation:isolate;--w:var(--butter)}
+.panel{border:2px solid var(--ink);border-radius:var(--r1);padding:clamp(18px,3vw,34px);position:relative}
+h1{font-size:clamp(46px,8vw,72px);line-height:1;margin:0;text-wrap:balance}
+h1.sm{font-size:clamp(38px,6vw,52px);margin-bottom:18px}
+.squig{display:block;width:min(260px,60%);height:14px;margin:4px auto 0;filter:url(#wob)}
+h2{font-size:clamp(32px,5vw,42px);line-height:1.05;margin:0 0 10px}
+.lead{font-size:24px;margin:8px 0 22px;text-wrap:balance}
+.big{border:0;background:url(btn.webp) center/100% 100% no-repeat;font-size:32px;padding:12px 58px 14px;min-height:72px;position:relative}
+.big:not(:disabled):active{transform:rotate(-1.5deg) scale(.98)}
+.big.alt{background-image:url(btn-alt.webp)}
+.big.wash::before{display:none}
+.link{text-decoration:underline 1px var(--mute);text-underline-offset:5px;font-size:19px;min-height:44px;padding:0 10px;border:0;color:var(--mute)}
+.hero{display:flex;flex-direction:column;align-items:center;text-align:center;padding-top:2vh}
+.hero .cat{width:min(250px,56vw)}
+.hero .dog{width:min(300px,64vw)}
+img.cat{display:block;height:auto;user-select:none}
+.choice .dog{width:150px;margin:12px 0 10px}
+.instr .dog{width:110px}
+.cat .mouth{transform-box:fill-box;transform-origin:center}
+.cat [stroke],.cat g[stroke] *{vector-effect:non-scaling-stroke}
+.cat.talk .mouth{animation:mouth .18s infinite alternate}
+.cat.talk{animation:bob .45s infinite alternate}
+@keyframes mouth{to{transform:scaleY(2.6)}}
+@keyframes bob{to{transform:translateY(-4px) rotate(1deg)}}
+.doodles{position:relative}
+.doodles .dz{position:absolute;width:44px;height:44px;filter:url(#wob)}
+/* setup */
+.setup label,.setup .lbl{display:block;font-size:25px;margin:18px 0 8px}
+.setup label:first-of-type{margin-top:0}
+.setup input{width:100%;font-size:28px;padding:6px 18px;border:2px solid var(--ink);border-radius:var(--r2);background:#fff;min-height:60px}
+.seg,.cats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.choice{border:2px solid var(--ink);border-radius:var(--r1);padding:10px;font-size:25px;min-height:64px;display:flex;flex-direction:column;align-items:center;gap:0;position:relative;isolation:isolate;--w:transparent}
+.choice:nth-child(2){border-radius:var(--r2)}
+.choice.on{--w:var(--pink);border-width:3.5px}
+.choice .cat{width:110px}
+.choice span{font-size:17px;color:var(--mute)}
+.setup .big{display:block;margin:24px auto 0;width:min(100%,420px)}
+/* menus */
+.menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:20px}
+.snd{grid-template-columns:repeat(auto-fit,minmax(min(45%,150px),1fr))}
+.tile{border:2px solid var(--ink);border-radius:var(--r1);padding:16px 20px;text-align:left;display:flex;flex-direction:column;gap:2px;min-height:180px;position:relative;isolation:isolate}
+.tile:nth-child(even){border-radius:var(--r2);transform:rotate(.7deg)}
+.tile:nth-child(odd){transform:rotate(-.6deg)}
+.tile:nth-child(4n+1){--w:var(--peach)}.tile:nth-child(4n+2){--w:var(--sky)}.tile:nth-child(4n+3){--w:var(--butter)}.tile:nth-child(4n){--w:var(--pink)}
+.tile:hover{transform:rotate(0) translateY(-3px)}
+.tile .pic{font-size:50px;line-height:1.1}
+.tile b{font-size:30px;line-height:1.05}
+.tile span{color:var(--mute);font-size:18px}
+.tile i{margin-top:auto;font-style:normal;font-size:20px;text-decoration:underline wavy var(--coral) 1.5px;text-underline-offset:4px}
+.snd .tile{align-items:center;text-align:center;min-height:170px;justify-content:center}
+.snd .L{white-space:nowrap;font-size:clamp(46px,8vw,72px);color:var(--coral);line-height:.9}
+/* tasks */
+.instr{display:flex;align-items:center;gap:14px;margin-bottom:22px}
+.instr .cat{width:90px;flex:none}
+.instr p{margin:0;font-size:clamp(23px,2.8vw,28px);line-height:1.15;flex:1;text-wrap:balance}
+.replay{width:62px;height:62px;--w:var(--butter)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:16px}
+.grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.opt{display:flex;flex-direction:column;align-items:center;gap:4px}
+.pick{width:100%;min-height:210px!important;border:2px solid var(--ink);border-radius:var(--r1);padding:14px 8px 8px;display:flex;flex-direction:column;align-items:center;min-height:170px;justify-content:center;transition:transform .15s;position:relative;isolation:isolate;--w:transparent}
+.opt:nth-child(even) .pick,.pos .pick:nth-child(even){border-radius:var(--r2)}
+.pick .em,.word .em{position:relative;isolation:isolate;display:inline-block;line-height:1.15}
+.emo{font-style:normal;filter:url(#doodle)}
+.tile i.emo{text-decoration:none;margin:0;font-size:inherit}
+.dpic{display:block;width:1.35em;height:1em;margin:0 auto}
+.syl small .dpic{height:1em}
+.opt:nth-child(4n+1){--b:var(--peach)}.opt:nth-child(4n+2){--b:var(--sky)}.opt:nth-child(4n+3){--b:var(--butter)}.opt:nth-child(4n){--b:var(--pink)}
+.pick .em{font-size:clamp(80px,12vw,112px)}
+.pick .w{font-size:30px;line-height:1.1}
+.pick:hover{transform:rotate(-1deg) translateY(-3px)}
+.pick.ok{--w:var(--mint);border-width:3.5px}
+.pick.ok::after{content:"✓";position:absolute;top:-14px;right:-8px;font-size:40px;color:#2f9e63;transform:rotate(8deg)}
+.pick.no{opacity:.35;animation:shake .4s}
+.hear{font-size:18px;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border:0;text-decoration:underline wavy var(--coral) 1.5px;text-underline-offset:5px}
+.hear svg{width:22px;height:22px;filter:url(#wob)}
+.word{text-align:center;margin-bottom:20px}
+.word .em{font-size:140px}
+.word .w{font-size:52px;line-height:1}
+.pos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.pos .pick{min-height:130px;gap:10px}
+.boxes{display:flex;gap:7px}
+.boxes i{width:26px;height:26px;border:2px solid var(--ink);border-radius:var(--rc)}
+.boxes i.on{background:var(--coral)}
+.pos .pick span{font-size:21px;line-height:1.1}
+.syl{text-align:center;font-size:clamp(96px,17vw,160px);line-height:.95;color:var(--coral);margin:6px 0 6px}
+.syl small{display:block;font-size:110px;line-height:1.15}
+.row{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:22px}
+.end{text-align:center}
+.end .cat{width:170px}
+.bigstars{font-size:72px;letter-spacing:8px;color:var(--butter);-webkit-text-stroke:2px var(--ink);line-height:1}
+/* settings */
+.set h3{font-size:32px;margin:22px 0 6px}.set h3:first-child{margin-top:0}
+.set select{width:100%;min-height:52px;font-size:20px;border:2px solid var(--ink);border-radius:var(--r2);background:#fff;padding:0 12px}
+.set input[type=range]{width:100%;accent-color:var(--coral);min-height:44px}
+.hint{color:var(--mute);font-size:18px;margin:8px 0 0}
+.set ul{margin:6px 0 0;padding-left:22px;font-size:19px}
+.set li{margin:4px 0}
+@keyframes pulse{to{opacity:.6}}
+.logl{display:grid;gap:4px;margin-top:8px}.lrow{display:grid;grid-template-columns:7em minmax(0,1fr) 3em;align-items:center;gap:10px;font-size:17px}.lrow i{display:block;height:14px;background:var(--pink);border:1.5px solid var(--ink);border-radius:var(--r2);min-width:2px}.lrow b{font-weight:400;text-align:right}
+.chk{display:flex;gap:10px;align-items:center;margin-top:14px;font-size:20px;min-height:44px}
+.chk input{width:24px;height:24px;accent-color:var(--coral)}
+@keyframes shake{25%{transform:translateX(-8px) rotate(-2deg)}75%{transform:translateX(8px) rotate(2deg)}}
+.pop{animation:pop .5s}@keyframes pop{50%{transform:scale(1.07) rotate(-2deg)}}
+.foot{color:var(--mute);font-size:16px;text-align:center;margin-top:26px}
+/* level path, paws, dice */
+.stars{display:flex;align-items:center;gap:6px;font-size:28px;min-height:52px}
+.pi{width:30px;height:30px;fill:var(--pink);filter:url(#wob);flex:none}
+.earned{display:flex;align-items:center;justify-content:center;gap:8px;font-size:30px;margin:6px 0}
+.earned .pi{width:44px;height:44px}.earned b{font:400 44px/1 "Caveat Brush",cursive}
+.newst{margin:10px 0}.newst p.hint{margin:10px 0 0;font:400 18px/1.3 "Kalam",sans-serif;color:var(--mute)}.newst p{font:400 30px/1.1 "Caveat Brush",cursive;color:var(--coral);margin:0 0 8px}
+.album{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:16px;margin-top:18px}
+.stk{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:2px solid var(--ink);border-radius:var(--r1);padding:10px 8px;min-height:130px;min-width:120px;position:relative;isolation:isolate;--w:var(--butter)}
+.album .stk:nth-child(4n+1){--w:var(--peach)}.album .stk:nth-child(4n+2){--w:var(--sky)}.album .stk:nth-child(4n){--w:var(--pink)}
+.stk:nth-child(even){border-radius:var(--r2);transform:rotate(1.5deg)}.stk:nth-child(odd){transform:rotate(-1.5deg)}
+.stk .em{font-size:64px;line-height:1.1}.stk b{font:400 24px/1 "Caveat Brush",cursive}
+.stk.lock{border-style:dashed;border-color:var(--mute);color:var(--mute)}.stk .q{font:400 56px/1 "Caveat Brush",cursive}.stk small{font-size:16px}
+.meter{height:22px;border:2px solid var(--ink);border-radius:var(--r2);overflow:hidden;margin:10px auto 0;max-width:420px}
+.meter i{display:block;height:100%;background:var(--pink)}
+.today{font-size:22px;margin:-6px 0 16px}
+.path{list-style:none;margin:0;padding:0;display:grid;gap:14px;counter-reset:x}
+.path li:nth-child(odd){margin-right:6%}.path li:nth-child(even){margin-left:6%}
+.step{width:100%;display:flex;align-items:center;gap:14px;border:2px solid var(--ink);border-radius:var(--r1);padding:10px 16px;text-align:left;position:relative;isolation:isolate;--w:transparent}
+.path li:nth-child(even) .step{border-radius:var(--r2)}
+.step:hover{--w:var(--sky)}
+.step.fin{--w:var(--mint)}
+.num{width:48px;height:48px;flex:none;display:grid;place-items:center;border:2px solid var(--ink);border-radius:var(--rc);font:30px/1 "Caveat Brush",cursive;background:#fff}
+.st2{flex:1;display:flex;flex-direction:column;line-height:1.15}
+.st2 b{font:400 28px/1.05 "Caveat Brush",cursive}.st2 small{color:var(--mute);font-size:17px}
+.cnt{flex:none;font-size:18px;color:#2f9e63}
+.paws{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:18px}
+.paw{width:64px;height:64px;border:0;padding:0}
+.paws.many .paw{width:50px;height:50px}
+.paw svg{width:100%;height:100%;fill:transparent;filter:url(#wob)}
+.paw.on svg{fill:var(--pink)}
+.paw:not(.on):hover svg{fill:#fff3f6}
+.center{text-align:center}
+.syl.long{font-size:clamp(44px,7.5vw,72px);line-height:1.1;text-wrap:balance}
+.warm{text-align:center}.warm h2{font-size:clamp(40px,6vw,56px)}.warm p{font-size:24px;max-width:560px;margin:0 auto}
+.dgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.dcard{border:2px solid var(--ink);border-radius:var(--r1);display:flex;flex-direction:column;align-items:center;padding:8px 4px;position:relative;transition:transform .1s}
+.dcard:nth-child(even){border-radius:var(--r2)}
+.dcard .die{position:absolute;top:6px;left:6px;width:30px;height:30px}
+.dcard .em{font-size:64px;line-height:1.2}
+.dcard .w{font:400 24px/1 "Caveat Brush",cursive}
+.dcard.on{background:var(--butter);transform:scale(1.05) rotate(-1deg);border-width:3.5px}
+.dcard.off{opacity:.35}
+@media(max-width:600px){.paw{width:52px;height:52px}.dcard .em{font-size:36px}.path li{margin:0!important}.st2 b{font-size:24px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(max-width:600px){.pick .em{font-size:76px}.syl small{font-size:84px}.dcard .em{font-size:44px}.pos .pick span{font-size:17px}.instr .cat{width:66px}.word .em{font-size:100px}.choice .cat{width:86px}.big{font-size:27px;padding:4px 26px}.rrow{flex-wrap:wrap}.rb{width:100%;justify-content:flex-end}}
+/* no rectangular ink frames: shapes come from watercolor washes only */
+.panel,.tile,.pick,.choice,.step,.stars,.msg,.rrow,.dcard,.stk,.tips,.setup input,.set select,.meter,.lrow i{border:0!important}
+.panel{padding:clamp(6px,2vw,20px) 0}
+.wash::before{inset:2px 0 0 2px}
+.pick{--w:#eaf3fb}.opt:nth-child(4n+1) .pick{--w:#fde9d8}.opt:nth-child(4n+3) .pick{--w:#fdf3d2}.opt:nth-child(4n) .pick{--w:#fde4ec}
+.pos .pick:nth-child(1){--w:#fde9d8}.pos .pick:nth-child(2){--w:#eaf3fb}.pos .pick:nth-child(3){--w:#fdf3d2}
+.pick.ok{--w:var(--mint)}
+.choice{--w:#f3f0ea}.choice.on{--w:var(--pink)}
+.step{--w:#fdf0e3}.path li:nth-child(even) .step{--w:#eaf3fb}.step:hover{--w:var(--sky)}.step.fin{--w:var(--mint)}
+.dcard{--w:#f6f1e8}.dcard.on{--w:var(--butter);background:transparent}
+.rrow{--w:#f6f1e8}.rrow.has{--w:#e3f4e9}
+.tips{--w:#f6f1e8}
+.album .stk.lock{--w:transparent;outline:2px dashed var(--mute);outline-offset:-6px;border-radius:24px}
+.setup input,.set select{background:transparent;border-bottom:2px solid var(--ink)!important;border-radius:0}
+.meter{background:#f6eef0;border-radius:99px}.meter i{border-radius:99px}
+.lrow i{border-radius:99px}
+.stars{background:url(btn.webp) center/100% 100% no-repeat;padding:6px 26px 8px;min-width:104px;justify-content:center}
+.stars.wash::before{display:none}
+/* level path looks like the sound menu: grid of watercolor cards */
+.path{grid-template-columns:repeat(auto-fit,minmax(min(45%,170px),1fr));gap:18px}
+.path li{margin:0!important}
+.step{height:100%;min-height:190px;flex-direction:column;justify-content:center;text-align:center;gap:2px;padding:18px 14px}
+.path li:nth-child(4n+1) .step{--w:var(--peach)}.path li:nth-child(4n+2) .step{--w:var(--sky)}.path li:nth-child(4n+3) .step{--w:var(--butter)}.path li:nth-child(4n) .step{--w:var(--pink)}
+.step:hover{transform:translateY(-3px)}
+.step.fin{--w:var(--mint)!important}
+.step .num{border:0;background:none;width:auto;height:auto;font:400 clamp(52px,8vw,68px)/.9 "Caveat Brush",cursive;color:var(--coral)}
+.step .st2{flex:none;align-items:center}
+.step .st2 b{font-size:28px}
+.step .st2 small{font-size:16px;max-width:22ch}
+.step .cnt{font-size:17px}
+@media(max-width:600px){.step .st2 small{display:none}.step{min-height:160px}.step .st2 b{font-size:25px}}
+/* activities inside a level: round watercolor cards like the menus */
+.lvn{color:var(--coral)}
+.lvd{color:var(--mute);font-size:19px;margin:-8px 0 18px}
+.acts{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),300px));justify-content:center}
+.act{align-items:center;text-align:center;justify-content:center;min-height:250px;padding:22px 18px;gap:4px;transform:none!important}
+.act:hover{transform:translateY(-3px)!important}
+.act .pic{font-size:64px;line-height:1.1;margin-bottom:4px}
+.act .pic .dpic{width:1.35em;height:1em}
+.act b{font-size:32px}
+.act .ad{color:var(--mute);font-size:17px;max-width:24ch}
+.act .go{margin-top:10px;background:url(btn.webp) center/100% 100% no-repeat;font:400 24px/1 "Caveat Brush",cursive;color:var(--ink);padding:10px 34px 12px}
+.act .go.alt{background-image:url(btn-alt.webp)}
+.act.fin{--w:var(--mint)!important}
+/* ===== STYLE 4 (from the mockups): paper, marker lettering, ink-ringed watercolor bubbles, stickers ===== */
+:root{--paper:#fbf8f1;--ink:#1e1d1f}
+body{background:var(--paper);font-family:"Kalam","Patrick Hand",ui-rounded,system-ui,sans-serif;font-size:20px}
+h1,h2,h3,.big,.L,.syl,.word .w,.pick .w,.tile b,.stars,.st2 b,.num,.act .go,.stk b,.dcard .w,.earned b,.newst p,.lvn,.warm h2{font-family:"Kalam","Patrick Hand",cursive!important;font-weight:700!important}
+h1{font-size:clamp(40px,6.5vw,58px)}h1.sm{font-size:clamp(34px,5.5vw,46px)}
+.L,.num,.lvn,.syl{color:#e2474f!important}
+.snd .L{font-size:clamp(44px,7vw,62px);line-height:1}
+.syl{font-size:clamp(84px,15vw,140px)}.syl.long{font-size:clamp(40px,7vw,64px)}
+/* bubbles: watercolor fill + thin wobbly ink circle */
+.tile,.step,.act,.pick,.choice,.dcard,.stk{border:0!important;transform:none!important}
+.tile::before,.step::before,.act::before,.pick::before,.choice::before,.dcard::before,.stk::before{inset:5px!important;border-radius:50% 47% 52% 49%/49% 52% 47% 51%!important;opacity:.95!important}
+.tile::after,.step::after,.act::after,.pick:not(.ok)::after,.choice::after,.dcard::after,.stk::after{content:"";position:absolute;inset:2px;border:1.8px solid var(--ink);border-radius:48% 53% 49% 51%/52% 48% 53% 47%;filter:url(#wob);pointer-events:none;opacity:.85}
+.pick.ok::before{background:var(--mint)!important}
+.snd .tile{aspect-ratio:1;min-height:0;padding:10%}
+.snd{grid-template-columns:repeat(auto-fill,minmax(min(44%,190px),1fr))!important}
+.path{grid-template-columns:repeat(auto-fill,minmax(min(44%,175px),1fr))!important}
+.step{aspect-ratio:.86;min-height:0!important;padding:14% 10%!important}
+.act{aspect-ratio:1.2;min-height:0!important;padding:8% 10%!important}
+.acts{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),340px))!important}
+.pick{aspect-ratio:1;min-height:0!important;padding:10%!important}
+.choice{aspect-ratio:1.25;min-height:0}
+.dcard{aspect-ratio:1;padding:12% 6%;justify-content:center}
+.stk{aspect-ratio:1;min-height:0}
+.tile:hover,.step:hover,.act:hover,.pick:hover{transform:translateY(-3px)!important}
+/* pictures as stickers */
+.emo{filter:url(#doodle)}
+.dpic{filter:url(#doodle)}
+/* header: painted watercolor circles */
+.ib{border:1.8px solid var(--ink)!important;background:transparent}
+.ib::before{content:"";position:absolute;inset:3px;z-index:-1;border-radius:50%;background:#d6dde6;filter:url(#paint)}
+.replay::before{background:var(--butter)}
+.bar .ib:nth-last-child(2)::before{background:#cdd9e8}
+.stars{font-size:26px}
+.st2 b{font-size:26px!important;line-height:1.05}
+.st2 small,.act .ad,.lvd,.today,.hint{font-family:"Kalam",sans-serif}
+.foot{font-size:16px}
+@media(max-width:600px){.step{aspect-ratio:.9}.st2 b{font-size:22px!important}.snd .L{font-size:40px}}
+/* real watercolor bubbles cut from the mockup */
+:root{--paper:#f8f2eb}
+body{background:var(--paper)}
+.tile::before,.step::before,.act::before,.pick::before,.choice::before,.dcard::before,.stk::before{inset:0!important;border-radius:0!important;filter:none!important;opacity:1!important;background:var(--bimg,none) center/100% 100% no-repeat!important}
+.tile::after,.step::after,.act::after,.pick:not(.ok)::after,.choice::after,.dcard::after,.stk::after{display:none}
+.tile:nth-child(4n+1),.path li:nth-child(4n+1) .step,.opt:nth-child(4n+1) .pick,.pos .pick:nth-child(1),.album .stk:nth-child(4n+1){--bimg:url(bub-peach.webp)}
+.tile:nth-child(4n+2),.path li:nth-child(4n+2) .step,.opt:nth-child(4n+2) .pick,.pos .pick:nth-child(2),.album .stk:nth-child(4n+2){--bimg:url(bub-sky.webp)}
+.tile:nth-child(4n+3),.path li:nth-child(4n+3) .step,.opt:nth-child(4n+3) .pick,.pos .pick:nth-child(3),.album .stk:nth-child(4n+3){--bimg:url(bub-butter.webp)}
+.tile:nth-child(4n),.path li:nth-child(4n) .step,.opt:nth-child(4n) .pick,.album .stk:nth-child(4n){--bimg:url(bub-pink.webp)}
+.dcard{--bimg:url(bub-butter.webp)}.dcard:nth-child(even){--bimg:url(bub-sky.webp)}
+.newst .stk{--bimg:url(bub-butter.webp)}
+.choice{--bimg:url(bub-sky.webp)}.choice.on{--bimg:url(bub-pink.webp)}
+.step.fin,.act.fin,.pick.ok{--bimg:url(bub-mint.webp)!important}
+.pick.ok::before{background:var(--bimg) center/100% 100% no-repeat!important}
+.album .stk.lock{--bimg:none}
+.step{aspect-ratio:1!important}.act{aspect-ratio:1!important}.choice{aspect-ratio:1!important;max-width:260px;margin:auto;width:100%}
+.dcard.on{transform:scale(1.06)!important}
+.choice{justify-content:center!important;gap:6px!important}
+.choice .dog{width:62%!important;margin:0!important}
+.ipic{display:block;height:1.15em;width:auto;max-width:1.7em;object-fit:contain;margin:0 auto;user-select:none}
+.syl small .ipic{height:1.1em}
+.snd .pic .ipic{height:1.25em}
+.dcard .em{font-size:clamp(54px,11vw,104px)!important}
+.dcard .w{font-size:26px}
+.snd .pic{font-size:92px!important;line-height:1.1}
+.snd .pic .ipic{height:1em!important;max-width:1.5em}
+@media(max-width:600px){.snd .pic{font-size:62px!important}}
+/* ===== template kit (ELEMENTY INTERAKTYWNE, style 4) ===== */
+.big,.act .go{border:0!important;background:none!important;border-image:url(ui/pill-blue.webp) 34 44 fill / 30px 42px / 0 stretch!important;padding:12px 50px 14px!important;color:var(--ink)}
+.big.alt,.big.next{border-image-source:url(ui/pill-orange.webp)!important}
+.big.ok{border-image-source:url(ui/pill-green.webp)!important}
+
+.act .go{padding:8px 34px 10px!important;border-image-width:24px 34px!important;font-size:22px}
+.act .go.done{border-image-source:url(ui/pill-green.webp)!important}
+/* header: grey watercolor circles */
+.ib{border:0!important;background:url(ui/circle.webp) center/100% 100% no-repeat!important;width:56px;height:60px}
+.ib::before{display:none!important}
+/* listen = SŁUCHAJ circle */
+.replay2{width:86px;height:98px;flex:none;border:0;background:url(ui/sluchaj.webp) center/contain no-repeat}
+.replay2:active{transform:scale(.95)}
+/* speech bubble for the dog's instructions */
+.instr p{border-image:url(ui/bubble.webp) 48 46 44 56 fill / 34px 34px 32px 44px stretch;padding:20px 26px 26px 38px;min-height:84px;display:flex;align-items:center}
+/* MÓW cue + paws + pointing hand */
+.pawrow{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:16px;flex-wrap:wrap}
+.pawrow .paws{margin:0}
+.mow{width:74px;height:auto;flex:none;pointer-events:none}
+.paw{position:relative}
+.hand{position:absolute;width:42px;left:50%;top:92%;transform:translateX(-30%);pointer-events:none;animation:tap 1s infinite ease-in-out}
+.hand.side{position:static;width:52px;transform:rotate(-90deg);animation:tapside 1s infinite ease-in-out;margin-left:6px}
+@keyframes tap{50%{transform:translate(-30%,-8px)}}
+@keyframes tapside{50%{transform:rotate(-90deg) translateY(-8px)}}
+/* feedback: check / cross stickers + DOBRZE! / SPRÓBUJ PONOWNIE toasts */
+.pick.ok::after{content:""!important;position:absolute;top:-10px;right:-4px;width:58px;height:58px;background:url(ui/check.webp) center/contain no-repeat;transform:none}
+.pick.no{opacity:1!important}.pick.no .em,.pick.no .w,.pick.no span{opacity:.35}
+.pick.no::after{content:"";position:absolute;top:-6px;right:0;width:50px;height:50px;background:url(ui/cross-red.webp) center/contain no-repeat;display:block!important;border:0!important;filter:none!important;opacity:1!important;inset:auto 0 auto auto}
+.panel{position:relative}
+.toast{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);z-index:20;display:flex;align-items:center;gap:6px;padding:14px 40px 16px;font:700 34px/1 "Kalam",cursive;color:var(--ink);border-image:url(ui/pill-green.webp) 34 44 fill / 30px 42px stretch;animation:toastin 1.4s ease forwards;pointer-events:none;white-space:nowrap}
+.toast.bad{border-image-source:url(ui/pill-red.webp);font-size:26px;padding:14px 34px 16px}
+.toast img{width:34px}
+@keyframes toastin{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}25%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-60%)}}
+/* Krok frames: warm-up card, phrases & sentences, earned paws */
+.warm{border-image:url(ui/frame-blue.webp) 30 fill / 26px stretch;padding:28px 30px;max-width:620px;margin:0 auto}
+.syl.long{border-image:url(ui/frame-orange.webp) 30 fill / 26px stretch;padding:26px 30px;max-width:760px;margin:6px auto;color:var(--coral)}
+.earned{border-image:url(ui/frame-cream.webp) 34 fill / 28px stretch;padding:14px 28px;width:fit-content;margin:8px auto}
+/* home decorations */
+.startrow{display:flex;align-items:center;gap:6px}
+.curl{width:96px;transform:scaleY(-1) rotate(8deg);opacity:.95}
+.endpic{display:inline-block}
+img.dz{position:absolute;height:auto;filter:none}
+@media(max-width:600px){.curl{display:none}.replay2{width:66px;height:76px}.mow{width:56px}.toast{font-size:26px}}
+.snd .L{font-size:clamp(64px,11vw,96px)!important}
+.hear2{width:58px;height:66px;border:0;background:url(ui/sluchaj.webp) center/contain no-repeat;margin-top:-6px}
+.hear2:active{transform:scale(.94)}
+.pawrow + .hint{margin-top:46px}
+.snd .L.lg{font-size:clamp(40px,7vw,66px)!important;white-space:nowrap}
+.grid.two .pick .em{font-size:clamp(100px,17vw,170px)!important}
+.donemark{position:absolute;top:10%;right:14%;width:46px;height:46px;background:url(ui/check.webp) center/contain no-repeat;font-size:0}
+.faces{display:flex;justify-content:center;gap:14px;margin-bottom:6px}
+.faces img{width:min(220px,42vw);height:auto}
+.act .pic{font-size:96px!important}
+/* companion choice: both start the same; the chosen one gets a ring, a check and pops out */
+.choice{--bimg:url(bub-butter.webp)!important;transition:transform .25s,opacity .25s,filter .25s}
+.choice:nth-child(2){--bimg:url(bub-sky.webp)!important}
+.choice::after{display:block!important;content:"";position:absolute;inset:-12px;border:4px solid var(--coral);border-radius:49% 52% 48% 51%/52% 48% 51% 49%;opacity:0;transform:scale(.9);transition:.25s;filter:url(#wob);pointer-events:none}
+.choice.on::after{opacity:1;transform:scale(1)}
+.choice.on{transform:scale(1.06)!important}
+.cats.chosen .choice:not(.on){opacity:.45;filter:grayscale(.6)}
+.cats.chosen .choice:not(.on):hover{opacity:.8}
+.pickmark{position:absolute;top:2%;right:4%;width:62px;height:62px;background:url(ui/check.webp) center/contain no-repeat;opacity:0;transform:scale(.4) rotate(-20deg);transition:.3s}
+.choice.on .pickmark{opacity:1;transform:none}
+.cname{font:700 28px/1 "Kalam",cursive}
+.choice.on .cname{color:var(--coral)}
+.cats{margin-top:22px;gap:30px!important}
+.choice .pickmark{z-index:5;top:-14px;right:-2px;width:70px;height:70px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.18))}
+.choice::after{z-index:1}
+.paw .hand{top:auto;bottom:88%;transform:translateX(-50%) rotate(180deg);animation:tapdown 1s infinite ease-in-out}
+@keyframes tapdown{50%{transform:translateX(-50%) rotate(180deg) translateY(-8px)}}
+.pawrow{margin-top:58px!important}
+.pawrow + .hint{margin-top:10px!important}
+.cats .choice:nth-child(1){--bimg:url(bub-pink.webp)!important}
+/* ===== v-next: paper grain, crisp bubbles, scenes, crown, calendar ===== */
+body{background:#f8f2eb url(paper.webp) repeat;background-size:512px}
+.ipic.sc{height:1.45em!important;max-width:2.1em!important}
+.syl small .ipic.sc{height:1.5em!important;max-width:2.3em!important}
+.syl.long small{font-size:120px;margin-bottom:6px}
+.act .pic .ipic.sc{height:1em!important}
+.snd .L.lg2{font-size:clamp(34px,5.4vw,50px)!important}.snd .sub{font:700 17px/1 "Kalam",cursive;color:var(--mute);margin-top:4px}
+/* progress bar with a hand-drawn ink border */
+.meter{border:2.5px solid var(--ink)!important;border-radius:255px 25px 225px 25px/25px 225px 25px 255px!important;height:26px;background:#fff8f3;padding:2px}
+.meter i{border-radius:99px;background:linear-gradient(90deg,#f5b8c9,#ef8fa9);height:100%}
+.sth{font:700 26px/1.1 "Kalam",cursive;margin:26px 0 4px}
+.kind{border-top:2px dashed rgba(0,0,0,.18);margin-top:22px;padding-top:4px}.kind:first-of-type{border-top:0}
+.kd{text-align:center;max-width:34em;margin:4px auto 12px;font-size:17px;line-height:1.4}
+.ipic.st{height:2.2em!important;max-width:2.2em!important}
+.cat.stg5,.cat.stg6,.cat.stg7{transform:scale(1.18);transform-origin:50% 70%}.sth .hint{font-size:16px;font-weight:400}
+/* crown for a practice streak */
+.dogw{position:relative;display:inline-block;line-height:0;max-width:100%}
+.dogw .crown{position:absolute;pointer-events:none;filter:drop-shadow(0 2px 1px rgba(0,0,0,.15));animation:crown 2.4s ease-in-out infinite}
+.dogw.wl .crown{left:61%;top:1%;width:28%;transform:rotate(12deg)}
+.dogw.wy .crown{left:36%;top:-8%;width:36%;transform:rotate(-6deg)}
+@keyframes crown{50%{translate:0 -3px}}
+.hero .doodles{display:inline-block}
+.streak{font:700 21px/1.25 "Kalam",cursive;color:#c2410c;margin:-10px 0 16px;text-wrap:balance}.streak .hint{display:block;font-weight:400}
+/* calendar */
+.calhead{display:flex;align-items:center;gap:18px;flex-wrap:wrap}.calhead .earned{margin:0}
+.dogcal .dog{width:130px}
+.calnav{display:flex;align-items:center;justify-content:center;gap:16px;margin:18px 0 8px;font:700 26px/1 "Kalam",cursive;text-transform:capitalize}
+.calnav .fwd svg{transform:scaleX(-1)}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;max-width:560px;margin:0 auto}
+.cw{text-align:center;color:var(--mute);font-size:16px}
+.cd{aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;background:url(bub-sky.webp) center/100% 100% no-repeat;opacity:.45;line-height:1}
+.cd b{font:700 18px/1 "Kalam",cursive}
+.cd.some{opacity:.8}
+.cd.on{background-image:url(bub-pink.webp);opacity:1}
+.cd .pi{width:22px;height:22px}
+.cd small{font-size:11px;color:#c2410c;letter-spacing:-1px}
+.cd.today{outline:3px dashed var(--coral);outline-offset:1px;border-radius:50%;opacity:1;margin:0!important;font-size:inherit}
+.cd.empty{background:none}
+@media(max-width:600px){.cd b{font-size:15px}.cd .pi{width:16px;height:16px}.sth{font-size:22px}}
+.dogw .crown{display:none}
+.dogw .acc{position:absolute;pointer-events:none;filter:drop-shadow(0 2px 1px rgba(0,0,0,.15))}
+.dogw .a-korona,.dogw .a-kapelusz{animation:crown 2.4s ease-in-out infinite}
+.dogw .a-balon{animation:crown 3s ease-in-out infinite}.dogw .a-gwiazdka{animation:twinkle 1.8s ease-in-out infinite}
+@keyframes twinkle{50%{scale:1.12;rotate:8deg}}
+.dogw.wl .a-korona{left:61%;top:1%;width:28%;rotate:12deg}
+.dogw.wl .a-kapelusz{left:58%;top:4%;width:36%;rotate:10deg}
+.dogw.wl .a-motyl{left:44%;top:10%;width:15%;rotate:-18deg}
+.dogw.wl .a-medal{left:63%;top:55%;width:13%}
+.dogw.wl .a-balon{left:-7%;top:-16%;width:13%;rotate:-8deg}
+.dogw.wl .a-gwiazdka{left:8%;top:-6%;width:15%}
+.dogw.wy .a-korona{left:36%;top:-8%;width:36%;rotate:-6deg}
+.dogw.wy .a-kapelusz{left:27%;top:-6%;width:52%;rotate:-6deg}
+.dogw.wy .a-motyl{left:72%;top:22%;width:18%;rotate:16deg}
+.dogw.wy .a-medal{left:47%;top:47%;width:17%}
+.dogw.wy .a-balon{left:-10%;top:-4%;width:18%;rotate:-8deg}
+.dogw.wy .a-gwiazdka{left:76%;top:-6%;width:22%}
+h1.sm,.today,.pick-lv,.lvd,.panel>h2,.sth,.panel>.hint,.panel>.earned{text-align:center;margin-left:auto;margin-right:auto}.sth .hint{display:block}
+.calhead{justify-content:center;margin:6px 0 4px}.dogcal{text-align:center}.dogcal .dog{width:min(300px,64vw)}
+/* Luna base picture has a wider canvas (heart + paws): scale it to match Lloyd */
+img.dog.luna[src="luna.webp"]{scale:1.15;transform-origin:50% 85%}
+/* Lloyd: blue paws */
+body.boy .paw.on svg,body.boy .pi,body.boy .cd .pi{fill:#9cc8ee}
+body.boy .paw:not(.on):hover svg{fill:#eef6fd}
+/* streak rewards: room for the taller dog pictures */
+.album{row-gap:30px}.album .ipic.st{height:1.9em!important;max-width:1.9em!important}
+.pick-lv{font:700 26px/1.2 "Kalam",cursive;color:var(--coral);margin:-10px 0 4px}
+body.boy .meter i{background:linear-gradient(90deg,#b7d8f2,#7fb2e0)}
+/* name input: watercolor field. The plain field (ui/input.webp) never moves; on focus only things are ADDED:
+   the blue glow with sparkles (ui/input-glow.webp, fades in behind the frame) and a deeper yellow (filter). */
+.namebox{position:relative;display:block;margin:14px 0 6px;isolation:isolate}
+.namebox::before,.namebox::after{content:"";position:absolute;inset:0;pointer-events:none;border-style:solid;border-color:transparent}
+.namebox::before{z-index:-1;border-image:url(ui/input.webp) 0 80 0 200 fill / 0 35px 0 88px / 6px 5px 7px 5px stretch;transition:filter .35s ease}
+.namebox::after{z-index:-2;border-image:url(ui/input-glow.webp) 0 120 0 120 fill / 0 51px 0 51px / 11px 17px 18px 17px stretch;opacity:0;transition:opacity .35s ease}
+.namebox:focus-within::before{filter:saturate(1.8) brightness(.98)}
+.namebox:focus-within::after{opacity:1}
+.setup .namebox input:focus{background-color:rgba(247,190,60,.42)}
+.setup .namebox input{display:block;width:100%;height:84px;min-height:0;margin:0;padding:0 32px 0 78px;border:8px solid transparent!important;border-radius:999px;background:rgba(247,190,60,0) padding-box;mix-blend-mode:multiply;transition:background-color .35s ease;font:700 30px/1 "Kalam",cursive;outline:none}
+.setup input::placeholder{color:#aaa49b;font-weight:400}
+@media(max-width:600px){.setup .namebox input{height:70px;font-size:26px;padding-left:66px}}
+</style>
+</head>
+<body>
+<main id="app" aria-live="polite"></main>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <filter id="wob" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="2.6" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="wc" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="0.022" numOctaves="3" seed="9" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="16" xChannelSelector="R" yChannelSelector="G"/><feGaussianBlur stdDeviation="1.1"/></filter>
+    <filter id="paint" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="3" seed="2" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="7" xChannelSelector="R" yChannelSelector="G" result="d"/>
+      <feTurbulence type="fractalNoise" baseFrequency="0.09" numOctaves="2" seed="8" result="g0"/>
+      <feColorMatrix in="g0" type="matrix" values="1 0 0 0 0  1 0 0 0 0  1 0 0 0 0  0 0 0 0 1" result="g"/>
+      <feComposite in="d" in2="g" operator="arithmetic" k1="0.35" k2="0.82" k3="0" k4="0" result="tex"/>
+      <feMorphology in="d" operator="erode" radius="2" result="er"/>
+      <feComposite in="d" in2="er" operator="out" result="ring"/>
+      <feColorMatrix in="ring" type="matrix" values="0.85 0 0 0 0  0 0.8 0 0 0  0 0 0.8 0 0  0 0 0 0.22 0" result="edge"/>
+      <feGaussianBlur in="tex" stdDeviation="0.5" result="soft"/>
+      <feMerge><feMergeNode in="soft"/><feMergeNode in="edge"/></feMerge>
+    </filter>
+    <filter id="doodle" x="-12%" y="-12%" width="124%" height="124%" color-interpolation-filters="sRGB">
+      <feMorphology in="SourceAlpha" operator="dilate" radius="3.2" result="dil"/>
+      <feGaussianBlur in="dil" stdDeviation="1.6" result="sh0"/>
+      <feOffset in="sh0" dx="1" dy="2" result="sh1"/>
+      <feColorMatrix in="sh1" type="matrix" values="0 0 0 0 0.2  0 0 0 0 0.18  0 0 0 0 0.15  0 0 0 0.28 0" result="shadow"/>
+      <feFlood flood-color="#ffffff"/>
+      <feComposite in2="dil" operator="in" result="white"/>
+      <feMerge><feMergeNode in="shadow"/><feMergeNode in="white"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <symbol id="spk" viewBox="0 0 24 24"><path d="M4 9.5h3.5l5-4.2v13.4l-5-4.2H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M16 8.8a4.6 4.6 0 0 1 .2 6.6M18.6 6.3a8.2 8.2 0 0 1 .1 11.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="spkOff" viewBox="0 0 24 24"><path d="M4 9.5h3.5l5-4.2v13.4l-5-4.2H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M16 9.2l5.5 5.6M21.4 9.1l-5.3 5.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="back" viewBox="0 0 24 24"><path d="M14.5 5.2c-2.6 2-4.6 4.4-6.7 6.9 2 2.4 4.3 4.6 6.8 6.7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="gear" viewBox="0 0 24 24"><path d="M12 3.2c.9 0 1.2 1.6 2 1.9.8.4 2.2-.6 2.9 0 .6.6-.3 2.1 0 2.9.3.8 1.9 1.1 1.9 2 0 .9-1.6 1.2-1.9 2-.3.8.6 2.3 0 2.9-.7.6-2.1-.4-2.9 0-.8.3-1.1 1.9-2 1.9s-1.2-1.6-2-1.9c-.8-.4-2.2.6-2.9 0-.6-.6.3-2.1 0-2.9-.3-.8-1.9-1.1-1.9-2 0-.9 1.6-1.2 1.9-2 .3-.8-.6-2.3 0-2.9.7-.6 2.1.4 2.9 0 .8-.3 1.1-1.9 2-1.9z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" transform="translate(0 2) scale(1 .92)"/><circle cx="12" cy="12" r="2.6" fill="none" stroke="currentColor" stroke-width="1.7"/></symbol>
+  <symbol id="paw" viewBox="0 0 40 40"><g stroke="#2a2a2e" stroke-width="2" stroke-linejoin="round"><path d="M20 21c5 0 10 5 10 9.5 0 3-2.4 4.5-5 4.5-2 0-3.2-1-5-1s-3 1-5 1c-2.6 0-5-1.5-5-4.5C10 26 15 21 20 21z"/><ellipse cx="9" cy="17" rx="3.6" ry="4.6" transform="rotate(-20 9 17)"/><ellipse cx="16" cy="10" rx="3.6" ry="4.8"/><ellipse cx="24.5" cy="10" rx="3.6" ry="4.8"/><ellipse cx="31.5" cy="17" rx="3.6" ry="4.6" transform="rotate(20 31.5 17)"/></g></symbol>
+  <symbol id="squig" viewBox="0 0 260 14"><path d="M3 9c18-8 30 6 48-1s30-7 47 0 31 7 48-1 31-6 48 0 30 6 50-2" fill="none" stroke="#e8505b" stroke-width="3" stroke-linecap="round"/></symbol>
+  <symbol id="star" viewBox="0 0 44 44"><path d="M22 4l5 12 13 1-10 8 4 13-12-7-11 7 3-13-10-8 13-1z" fill="#ffe48a" stroke="#2a2a2e" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="heart" viewBox="0 0 44 44"><path d="M22 37C10 28 5 21 7 14c2-6 10-7 15 0 5-7 13-6 15 0 2 7-3 14-15 23z" fill="#ffc2d4" stroke="#2a2a2e" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="cloud" viewBox="0 0 60 36"><path d="M12 30c-7 0-9-9-3-12 0-7 9-10 14-5 3-7 15-7 17 1 8-1 12 8 6 13-2 3-5 3-8 3z" fill="#b9defa" stroke="#2a2a2e" stroke-width="2" stroke-linejoin="round"/></symbol>
+</svg>
+
+<script>
+{
+/* ================= CONTENT (later: content.json) =================
+   Every sound is a PATH of levels in therapy order:
+   warm-up → ear → (prep) → syllables → words: start / middle / end → clusters → phrases → sentences.
+   words: [word, picture, position of the sound: 0 start / 1 middle / 2 end] */
+const NEUTRAL = [['kot','🐱'],['dom','🏠'],['banan','🍌'],['auto','🚗'],['jajko','🥚'],['panda','🐼'],['pingwin','🐧'],['jabłko','🍎'],['but','👟'],['małpa','🐵'],['kiwi','🥝']];
+/* warm-up pools: each session picks 4 at random, avoiding the ones used last time */
+const W_ = {
+  kub:['Kubeczek','Zrób z języka kubeczek i unieś go do górnych ząbków.'], suf:['Malowanie sufitu','Czubkiem języka maluj podniebienie od ząbków do gardła i z powrotem.'],
+  ryj:['Ryjek i uśmiech','Usta w ryjek, potem szeroki uśmiech. Na zmianę!'], kon:['Konik','Kląskaj językiem jak konik: kląp, kląp!'],
+  zab:['Liczenie ząbków','Dotknij językiem każdego górnego ząbka po kolei.'], plo:['Płotek','Zęby złączone, szeroki uśmiech. Widać płotek!'],
+  spi:['Język śpi na dole','Czubek języka chowa się za dolnymi ząbkami.'], wst:['Wąska wstążka','Wysuń wąski język i schowaj go.'],
+  wia:['Wiaterek','Dmuchaj wąskim strumieniem na piórko albo kartkę.'], tra:['Trampolina','Czubek języka skacze na górne i dolne ząbki, na zmianę.'],
+  mlo:['Młoteczek','Czubek języka stuka w wałek za górnymi ząbkami.'], prz:['Przysysanie','Przyklej język do podniebienia i odklej go z kląśnięciem.'],
+  fig:['Figury na suficie',''], par:['Parskanie','Parskaj jak konik: wargi luźne, mocno dmuchaj.'],
+  nos:['Język do noska','Wysuń język i spróbuj dotknąć noska.'], liz:['Lizanie wargi','Oblizuj górną wargę jak po lodach.'],
+  lal:['Szybkie la-la','Powtarzaj szybko: la-la-la, buzia szeroko otwarta.'],
+  wyp:['Pchamy płotek','Zęby złączone. Język mocno pcha ząbki od środka, jakby chciał je wypchnąć.'],
+  bie:['Biedronka','Czubkiem języka maluj kropki na podniebieniu, jak na biedronce.']
+};
+const wl = k => k.split(' ').map(x => W_[x]);
+/* 'Figury na suficie' is ONE slot in every pool, so it comes at most once per session;
+   when chosen it becomes one figure, a different one than last time */
+const FIGS = [['Kółka na suficie','Czubkiem języka rysuj kółka na podniebieniu.'],
+              ['Kwadraty na suficie','Czubkiem języka rysuj kwadraty na podniebieniu.'],
+              ['Trójkąty na suficie','Czubkiem języka rysuj trójkąty na podniebieniu.']];
+function figure() {
+  const last = store.get('lastFig', ''), pick = shuffle(FIGS.filter(f => f[0] !== last))[0];
+  store.set('lastFig', pick[0]); return pick;
+}
+const WARM_SZ = wl('kub suf ryj kon zab mlo prz fig tra bie');
+const WARM = {
+  sz: WARM_SZ, cz: WARM_SZ, zh: WARM_SZ,
+  s: wl('plo spi wst wia ryj par zab wyp'),
+  r: wl('tra mlo prz fig suf par kon zab kub ryj bie'),
+  l: wl('mlo nos zab liz lal tra kon prz fig suf bie')
+};
+/* phrases & sentences: [text, picture]. 'ph:…' = scene pictures, emoji = word pictures */
+const SOUNDS = [
+  { id:'r', label:'R', low:'r', ex:'ryba', em:'🐟',
+    prep:['tdn tdn tdn','t-da','t-de','t-du','t-do','dda','ddo','ddu','bda','bde','bdu','bdy'],
+    syl:{ open:['ra','ro','ru','re','ry','ri'], mid:['ara','oro','uru','ere','yry','iri'], close:['ar','or','ur','er','yr'] },
+    words:[['ryba','🐟',0],['rak','🦞',0],['rakieta','🚀',0],['racuchy','🥞',0],['robot','🤖',0],['radio','📻',0],['rama','🖼️',0],
+           ['krowa','🐮',1],['marchewka','🥕',1],['korona','👑',1],['baran','🐏',1],['kura','🐔',1],['góra','⛰️',1],
+           ['ser','🧀',2],['pomidor','🍅',2],['komputer','💻',2],['motor','🏍️',2],['dinozaur','🦕',2],['kalafior','🥦',2]],
+    phrases:[['rudy rak','ph:rudy-rak'],['radosny robot','ph:radosny-robot'],['rogaty baran','🐏'],['żółty ser','🧀'],['czerwony pomidor','🍅'],['ruda kura','🐔'],
+             ['robot i rakieta','🚀'],['czerwony motor','🏍️'],['duży dinozaur','🦕'],['marchewka dla barana','🥕'],['racuchy na obiad','🥞'],['stare radio','📻']],
+    sentences:[['Robot ma radio.','📻'],['Kura ma pióra.','🐔'],['Baran je marchewkę.','🐏'],['Rafał ma rower.',''],['Mama kupiła ser i pomidory.','🍅'],['Rano Romek je racuchy.','🥞'],
+               ['Korona leży na komodzie.','👑'],['Dinozaur ma ogon.','🦕'],['Rak ma duże szczypce.','🦞'],['Ola rysuje rakietę.','🚀'],['Marek ma czerwony motor.','🏍️'],['Robert lubi marchewkę.','🥕']],
+    pairs:[[['rama','🖼️'],['lama','🦙']],[['kura','🐔'],['kula','🔮']]] },
+  { id:'rcl', label:'DR TR', sub:'zbitki z R', title:'Zbitki z R', warm:'r', low:'r', ex:'drabina', em:'🪜', clustersOnly:true,
+    clusters:{
+      DR:{ syl:['dra','dro','dru','dre','dry','adra','odro','udru','ydry'], words:[['drabina','🪜'],['wydra','🦦'],['wiadro','🪣'],['biedronka','🐞'],['adres','📮'],['kołdra','🛏️']] },
+      TR:{ syl:['tra','tro','tru','tre','try','atra','otro'], words:[['trawa','🌿'],['trąbka','🎺'],['teatr','🎭'],['wiatr','🌬️'],['tramwaj','🚋'],['trójkąt','🔺']] },
+      BR:{ syl:['bra','bro','bru','bre','bry','abra','obro','ybry'], words:[['zebra','🦓'],['kobra','🐍'],['bóbr','🦫'],['żubr','🦬'],['broda','🧔'],['brokuł','pic:brokul']] },
+      KR:{ syl:['kra','kro','kru','kre','kry','akra','okro'], words:[['krowa','🐮'],['kran','🚰'],['kredki','🖍️'],['mikrofon','🎤'],['stokrotka','🌼'],['krokodyl','🐊']] },
+      GR:{ syl:['gra','gro','gru','gre','gry','agra','ogro'], words:[['tygrys','🐯'],['agrafka','🧷'],['gruszka','🍐'],['ogród','🏡']] }
+    },
+    phrases:[['droga drabina','ph:droga-drabina'],['głodna wydra','ph:glodna-wydra'],['puste wiadro','ph:puste-wiadro'],['ładna biedronka','ph:ladna-biedronka'],['kołdra w kwiaty','ph:koldra-w-kwiaty'],
+             ['wiadro pudru','ph:wiadro-pudru'],['drobny druk','ph:drobny-druk'],['zebra i kobra','ph:zebra-i-kobra'],['tygrys w ogrodzie','ph:tygrys-w-ogrodzie'],
+             ['zielona trawa','🌿'],['kredki Krysi','ph:kredki-krysi'],['głośna trąbka','ph:glosna-trabka'],['zielony krokodyl','🐊'],['mokry bóbr','🦫'],['gruszka w trawie','ph:gruszka-w-trawie'],['tramwaj na przystanku','ph:tramwaj-na-przystanku']],
+    sentences:[['Rzeką płynie wydra.','ph:wydra-plynie'],['Ewa śpi pod kołdrą.','ph:ewa-spi'],['Po oknie chodzi biedronka.','ph:biedronka-po-oknie'],['Mama kupiła wiadro.','ph:mama-wiadro'],
+               ['Krysia pokolorowała krowę na granatowo.','ph:krysia-krowa'],['W naszym ogródku mieszka krecik.','ph:krecik'],['Kacper pokroił krewetki na sałatkę.','ph:krewetki'],['Tata spotkał podróżnika.','ph:podroznik'],
+               ['Grek gryzie okropną bułkę grahamkę.',''],['Grubas grabi trawę w ogrodzie Krystyny.','ph:grubas-grabi-trawe-w-ogrodzie-krystyny'],['Grażyna i Krystyna gotują ogromny groch.',''],['Krawcowa ma kołdrę w granatowe groszki.','ph:krawcowa-ma-koldre-w-granatowe-groszki'],
+               ['Do Grecji jechałam prędkim mikrobusem.','🚌'],['Gracjan sprawił Krysi ogromną przykrość.',''],['W kredensie leżą kredki Gracji.','ph:w-kredensie-leza-kredki-gracji'],['W Grabowie w ogrodzie kramarza rosną krokusy.','🏡'],
+               ['Grekowi spodobała się córka krawca z Krakowa.',''],['Greczynka z mokradeł ma grypę.',''],['Na ekranie widać akrobatkę niosącą gramofon.','']],
+    pairs:[] },
+  { id:'sz', label:'SZ', low:'sz', ex:'szalik', em:'🧣',
+    syl:{ open:['sza','szo','szu','sze','szy'], mid:['asza','oszo','uszu','esze','yszy'], close:['asz','osz','usz','esz','ysz'] },
+    words:[['szalik','🧣',0],['szachy','♟️',0],['szkoła','🏫',0],['szczoteczka','🪥',0],['szampon','🧴',0],['szyba','🪟',0],
+           ['myszka','🐭',1],['muszla','🐚',1],['kasza','🍚',1],['pluszak','🧸',1],['ptaszek','🐦',1],
+           ['kosz','🧺',2],['kapelusz','👒',2],['mysz','🐁',2],['kalosz','🥾',2],['gulasz','🍲',2]],
+    phrases:[['szary szalik','ph:szary-szalik'],['nasza szkoła','ph:nasza-szkola'],['myszka w koszu','ph:myszka-w-koszu'],['pluszowy ptaszek','ph:pluszowy-ptaszek'],['kapelusz i kalosze','ph:kapelusz-i-kalosze'],['muszla na plaży','ph:muszla-na-plazy'],
+             ['szachy dziadka','♟️'],['szampon dla myszy','🧴'],['szeroka szyba','🪟'],['szczoteczka Szymona','🪥'],['gorący gulasz','🍲']],
+    sentences:[['Myszka szuka kaszy.','ph:myszka-szuka-kaszy'],['Szymon ma szary szalik.','ph:szymon-szalik'],['W koszu leży muszla.','ph:muszla-w-koszu'],['Tata nosi kapelusz.','ph:tata-kapelusz'],['Ptaszek siedzi na daszku.','ph:ptaszek-na-daszku'],
+               ['Szymek gra w szachy.','♟️'],['Basia myje szybę.','🪟'],['Kalosze stoją w koszu.','🥾'],['Pluszak śpi na poduszce.','🧸'],['Myszka ma szczoteczkę.','🪥']],
+    pairs:[[['myszka','🐭'],['miska','🥣']],[['kosz','🧺'],['kos','pic:kos']],[['kasza','🍚'],['kasa','💰']]] },
+  { id:'s', label:'S', low:'s', ex:'sowa', em:'🦉',
+    syl:{ open:['sa','so','su','se','sy'], mid:['asa','oso','usu','ese','ysy'], close:['as','os','us','es','ys'] },
+    words:[['sowa','🦉',0],['ser','🧀',0],['samolot','✈️',0],['sok','🧃',0],['sanki','🛷',0],['sałata','🥬',0],
+           ['kostka','🎲',1],['masło','🧈',1],['kaktus','🌵',1],['kosmonauta','🧑‍🚀',1],
+           ['lis','🦊',2],['nos','👃',2],['pies','🐶',2],['ananas','🍍',2],['autobus','🚌',2],['kokos','🥥',2]],
+    phrases:[['słodki sok','ph:slodki-sok'],['mały nos','ph:maly-nos'],['sowa i lis','ph:sowa-i-lis'],['kostka masła','ph:kostka-masla'],['sanki i kask','ph:sanki-i-kask'],
+             ['sałata i ser','🥬'],['samolot w chmurach','✈️'],['pies Saby','🐶'],['kosmonauta w kosmosie','🧑‍🚀'],['kokos i ananas','🥥'],['nowy autobus','🚌']],
+    sentences:[['Sabina pije sok.','ph:sabina-pije-sok'],['Lis ma długi ogon.','ph:lis-ogon'],['Kaktus stoi na oknie.','ph:kaktus-na-oknie'],['Pies je ananasa.','ph:pies-je-ananasa'],
+               ['Sowa lata nocą.','🦉'],['Samolot leci nad lasem.','✈️'],['Ala ma sanki.','🛷'],['Masło jest na stole.','🧈'],['Kosmonauta leci w kosmos.','🧑‍🚀'],['Pies ma nos.','👃']],
+    pairs:[[['kasa','💰'],['kasza','🍚']],[['kos','pic:kos'],['kosz','🧺']],[['miska','🥣'],['myszka','🐭']]] },
+  { id:'cz', label:'CZ', low:'cz', ex:'czapka', em:'🧢',
+    syl:{ open:['cza','czo','czu','cze','czy'], mid:['acza','oczo','uczu','ecze','yczy'], close:['acz','ocz','ucz','ecz','ycz'] },
+    words:[['czapka','🧢',0],['czekolada','🍫',0],['czajnik','🫖',0],['czereśnie','🍒',0],['czarodziej','🧙',0],
+           ['kaczka','🦆',1],['beczka','🛢️',1],['pączek','🍩',1],['tęcza','🌈',1],['paczka','📦',1],
+           ['klucz','🔑',2],['miecz','🗡️',2],['mecz','⚽',2]],
+    phrases:[['czarna czapka','ph:czarna-czapka'],['pączek z czekoladą','ph:paczek-z-czekolada'],['tęcza nad łąką','ph:tecza-nad-laka'],['złoty klucz','ph:zloty-klucz'],['kaczka w beczce','ph:kaczka-w-beczce'],
+             ['czerwone czereśnie','🍒'],['gorący czajnik','🫖'],['mądry czarodziej','🧙'],['duża paczka','📦'],['mecz w sobotę','⚽']],
+    sentences:[['Kaczka czeka nad wodą.','ph:kaczka-czeka'],['Tomek je pączek.','ph:tomek-je-paczek'],['Czarodziej ma czapkę.','ph:czarodziej-czapka'],['Nad lasem jest tęcza.','ph:tecza-nad-lasem'],
+               ['Czajnik stoi na kuchence.','🫖'],['Kuba je czereśnie.','🍒'],['Tata ma klucz.','🔑'],['Ola dostała paczkę.','📦'],['Kuba ma miecz.','🗡️']],
+    pairs:[[['kaczka','🦆'],['kaszka','pic:kaszka']],[['czar','🪄'],['car','pic:car']]] },
+  { id:'zh', label:'Ż/RZ', low:'ż', ex:'żaba', em:'🐸',
+    syl:{ open:['ża','żo','żu','że','ży'], mid:['aża','ożo','użu','eże','yży'] },
+    words:[['żaba','🐸',0],['żyrafa','🦒',0],['rzeka','🏞️',0],['żółw','🐢',0],['żuk','🪲',0],['żarówka','💡',0],
+           ['wieża','🗼',1],['burza','⛈️',1],['róża','🌹',1],['morze','🌊',1],['jeżyk','🦔',1]],
+    phrases:[['żółta żaba','ph:zolta-zaba'],['róża w wazonie','ph:roza-w-wazonie'],['wieża z klocków','ph:wieza-z-klockow'],['żółw i żuk','ph:zolw-i-zuk'],['duża żyrafa','🦒'],['żółta żarówka','💡'],['mały jeżyk','🦔'],['burza nad morzem','ph:burza-nad-morzem']],
+    sentences:[['Żaba skacze do wody.','ph:zaba-skacze'],['Na róży siedzi żuk.','ph:zuk-na-rozy'],['Żyrafa je liście.','ph:zyrafa-je'],['Nad morzem jest burza.','ph:burza-nad-morzem'],
+               ['Żółw je sałatę.','🐢'],['Jeżyk śpi pod liściem.','🦔'],['Żarówka świeci.','💡'],['Rzeka jest szeroka.','🏞️']],
+    pairs:[] },
+  { id:'l', label:'L', low:'l', ex:'lody', em:'🍦', avoid:['ł'],
+    syl:{ open:['la','lo','lu','le','li','ly'], mid:['ala','olo','ulu','ele','ili'], close:['al','ol','ul','el','il'] },
+    words:[['lody','🍦',0],['lis','🦊',0],['lew','🦁',0],['lizak','🍭',0],['lalka','🪆',0],['lama','🦙',0],
+           ['balon','🎈',1],['koala','🐨',1],['telefon','📱',1],['cebula','🧅',1],['kolano','🦵',1],['kula','🔮',1],
+           ['motyl','🦋',2],['fotel','🛋️',2],['hotel','🏨',2],['medal','🏅',2]],
+    phrases:[['lody malinowe','ph:lody-malinowe'],['mały lew','ph:maly-lew'],['lalka Ola','ph:lalka-ola'],['niebieski balon','ph:niebieski-balon'],['motyl na kwiatku','ph:motyl-na-kwiatku'],
+             ['lis i lew','🦊'],['lizak dla Leny','🍭'],['koala na drzewie','🐨'],['telefon Lili','📱'],['nowy fotel','🛋️'],['medal Leona','🏅']],
+    sentences:[['Lew lubi lody.','ph:lew-lubi-lody'],['Ola ma balon.','ph:ola-ma-balon'],['Motyl lata nad łąką.','ph:motyl-lata'],['Lena pije mleko.','ph:lena-pije-mleko'],
+               ['Lalka leży na fotelu.','🪆'],['Lis lubi las.','🦊'],['Leon ma lizaka.','🍭'],['Koala je liście.','🐨'],['Ala ma medal.','🏅']],
+    pairs:[[['lama','🦙'],['rama','🖼️']],[['kula','🔮'],['kura','🐔']]] }
+];
+/* ===== MORE WORDS (no pictures yet) — every word set has at least 20 =====
+   To give one a picture later: put it in PIC_FILES / a ph: file and replace '' with its key. */
+const MORE = {
+  r:  [['rower ręka rogal robak rura rekin renifer ropucha rondel rumianek rodzynki rabarbar rogi', 0],
+       ['wiewiórka parasol karuzela jezioro morela buraki kamera kanarek torba garnek nora herbata korale piórnik', 1],
+       ['sweter cukier kolor kangur pazur kaptur doktor traktor muchomor kefir tapir papier aktor mur', 2]],
+  sz: [['szafa szop szuflada szynka szpilka szelki szyja szyszka szparagi szpinak szklanka szkielet szarlotka szeryf', 0],
+       ['poduszka uszy puszka daszek kieszeń kasztan wieszak koszula paszport naszyjnik maszyna koszyk muszelka kaszel pasztet', 1],
+       ['listonosz tusz afisz marsz arkusz pióropusz klawisz płaszcz deszcz kleszcz leszcz plusz Mateusz Tomasz grosz', 2]],
+  s:  [['sanie sandały sarna serce syrena sukienka sum sól sos sobota sad samochód sosna smok', 0],
+       ['osa kosa nosek pasek piasek lisek maska miska basen kapusta kiełbasa fasola pestka wiosło pisanka kask', 1],
+       ['kłos głos włos las pas kompas globus bigos kos mops kosmos obrus atlas tenis', 2]],
+  cz: [['czapla czajka czoło czosnek czółno czarownica czytanka czubek czołg czwartek czapeczka czas czułki czerwiec czarodziejka', 0],
+       ['kurczak mleczko miseczka bułeczka kubeczek oczy uczeń teczka słoneczko pieczarka kluczyk boczek rączka liczydło skoczek', 1],
+       ['bicz smycz płacz kołacz gracz badacz kopacz trębacz tkacz odkurzacz rogacz puchacz biegacz oracz spawacz pływacz wspinacz', 2]],
+  zh: [['żaglówka żagiel żołądź żelazko żelki żeton żurek żyrandol żonkil żmija rzepa rzodkiewka rzęsy żuraw', 0],
+       ['łyżka nożyczki jeżyny kożuch plaża kałuża bażant ważka orzech korzeń jarzębina łyżwy pożar nożyk leżak', 1]],
+  l:  [['lampa latarka lato list lina lilia limonka lodówka latawiec lemoniada lokomotywa lupa las lotnisko', 0],
+       ['pilot walizka malina polana pelikan melon ulica tulipan oliwki delfin filiżanka kolejka jeleń pomelo', 1],
+       ['kabel pudel sól mol pędzel bal tunel kafel mebel bajgiel koral żagiel węgiel parasol rogal model', 2]]
+};
+const MORE_CL = {
+  DR: 'droga drut drewno dres drób drapak drużyna dromader drogowskaz hydrant modraszek zadra mądrala kadra',
+  TR: 'traktor trampolina truskawka trolejbus tron trener tratwa struś strażak litr metr wiatrak piętro astronauta',
+  BR: 'brama brat brew bransoletka brukselka brąz bryła kabriolet abrakadabra kubraczek dobranoc srebro zebranie brykiet',
+  KR: 'kret krab kraj krem krewetka krokus kropla kruk kreda kropka kryjówka krasnal okręt akrobata iskra ukrop bankrut rekrut akryl dekret dwukropek ekran makrela mikrob nakrętka odkrywca okres okruch pokrowiec pokrywka sekret skrawek skroń skrytka wykręt zakręt zaskroniec',
+  GR: 'gra groch grosz grabie granat grill grota grom grudzień grypa grejpfrut gramofon grahamka ogrodnik tygrysek grafit gangrena igraszki ogryzek agrest fotograf agronom agresja dygresja emigrant geografia kilogram kongres migrena nagroda pogrom segregacja telegram zagroda zgraja zgroza zgryz'
+};
+const MORE_PH = {
+  r:   { phrases:['rudy renifer','rower Romka','ruda wiewiórka','kolorowy parasol','ciepły sweter','duży kangur','rogal z serem','nora robaka'],
+         sentences:['Romek jedzie na rowerze.','Wiewiórka je orzechy.','Kanarek siedzi na karuzeli.','Rekin ma duże zęby.','Doktor ma kolorowy parasol.','Renifer ma rogi.','Mama nosi czerwony sweter.','Robak mieszka pod korą.'] },
+  rcl: { phrases:['drewniana tratwa','mądry brat','kret w kryjówce','struś i krab','okrągła pokrywka','pogromca tygrysów','emigrant na okręcie','wygrana nagroda','zagraniczny kongresmen','ogrom okrucieństwa','kilogram winogron','stokrotki w ogrodzie','pokrętło agregatu','odkrycie sekretu','mikroby pod mikroskopem','akrobata na fotografii','niedyskretny biograf','nakruszenie okruchami','agrafka na pokrowcu','ukraiński imigrant'],
+         sentences:['Brat ma brązowy kabriolet.','Kret kopie w trawie.','Strażak stoi przy drabinie.','Krasnal ma kredki.'] },
+  sz:  { phrases:['szara szafa','szynka i szpinak','puszka groszku','mięciutka poduszka','szyszka w koszyku','listonosz w płaszczu','wieszak na kapelusz','szklanka kakao','kasztan w kieszeni'],
+         sentences:['Szop szuka szyszki.','Mateusz ma szelki.','W szafie wisi koszula.','Listonosz puka do drzwi.','Tomasz pije ze szklanki.','Pada deszcz.','Myszka śpi w szufladzie.','Szeryf ma kapelusz.','Babcia piecze szarlotkę.','Kasztany leżą w koszyku.'] },
+  s:   { phrases:['sanie i sarna','smok w sadzie','sukienka Sabiny','słony sos','pasek i maska','kapusta w misce','piasek w sandałach','nosek lisa','kompas i globus'],
+         sentences:['Sarna stoi w sadzie.','Osa lata nad kapustą.','Sabina nosi sukienkę.','W sobotę jemy bigos.','Mops ma mały nosek.','Smok ma sanki.','Syrena pływa w basenie.','Tata ma kompas.','Sos jest słony.','Lisek ma maskę.'] },
+  cz:  { phrases:['czarna czapla','czerwony czołg','kurczak i boczek','mleczko w kubeczku','kluczyk do teczki','słoneczko w czerwcu','uczeń z teczką','czosnek i pieczarki','czarownica na miotle','czubek nosa'],
+         sentences:['Czapla stoi w wodzie.','Uczeń czyta czytankę.','Kurczak je ziarenka.','Tata włącza odkurzacz.','Puchacz czuwa w nocy.','W czwartek jemy pączki.','Mama kroi czosnek.','Biegacz wygrał mecz.','Czarownica ma kota.','Mleczko jest w kubeczku.','Trębacz gra na trąbce.'] },
+  zh:  { phrases:['żółte żelki','żaglówka na morzu','żelazko mamy','żurek z jajkiem','żółty żonkil','rzodkiewka i rzepa','długie rzęsy','łyżka i nożyczki','słodkie jeżyny','kałuża na drodze','leżak na plaży','ważka nad rzeką'],
+         sentences:['Żaglówka płynie po morzu.','Żuraw ma długie nogi.','Mama prasuje żelazkiem.','Babcia gotuje żurek.','Na plaży stoi leżak.','Żmija leży w trawie.','Ważka lata nad wodą.','Bażant chodzi po łące.','Żaba wskoczyła do kałuży.','Ola je żelki.','Żołądź leży pod dębem.','Zimą jeździmy na łyżwach.'] },
+  l:   { phrases:['lampa Leona','latawiec Ali','list do Leny','biała lilia','zielona limonka','pilot i walizka','malina i melon','delfin i pelikan','lokomotywa i kolejka'],
+         sentences:['Ala ma latawiec.','Lena ma list.','Pilot ma walizkę.','Delfin lubi pływać.','Pelikan ma długi dziób.','Lampa stoi na stole.','Ola lubi maliny.','Kolejka jedzie do lasu.','Jeleń stoi na polanie.','Pudel leży na fotelu.','Lalka ma lilię.'] }
+};
+/* Words from MORE that already have a drawn picture (file pic/<name without Polish letters>.webp) */
+const WORD_PICS = new Set(["kilogram", "kongres", "migrena", "pogrom", "segregacja", "telegram", "zagroda", "zgraja", "zgroza", "zgryz", "gangrena", "igraszki", "ogryzek", "agrest", "fotograf", "agronom", "agresja", "dygresja", "emigrant", "geografia", "okres", "okruch", "pokrowiec", "pokrywka", "sekret", "skrawek", "skron", "skrytka", "wykret", "zakret", "zaskroniec", "iskra", "ukrop", "bankrut", "rekrut", "akryl", "dekret", "dwukropek", "ekran", "makrela", "mikrob", "nakretka", "odkrywca", "klos", "glos", "wlos", "las", "pas", "kompas", "globus", "bigos", "mops", "kosmos", "obrus", "atlas", "tenis", "osa", "kosa", "pasek", "piasek", "maska", "basen", "kapusta", "kielbasa", "fasola", "pestka", "wioslo", "pisanka", "kask", "sanie", "sandaly", "sarna", "serce", "syrena", "sukienka", "sum", "sol", "sos", "sobota", "sad", "samochod", "sosna", "smok", "kabel", "mol", "pedzel", "bal", "tunel", "kafel", "mebel", "bajgiel", "koral", "wegiel", "model", "pilot", "walizka", "malina", "polana", "pelikan", "melon", "ulica", "tulipan", "oliwki", "delfin", "filizanka", "jelen", "pomelo", "lampa", "latarka", "lato", "list", "lina", "lilia", "limonka", "lodowka", "latawiec", "lemoniada", "lotnisko", "lyzka", "nozyczki", "jezyny", "kozuch", "plaza", "kaluza", "bazant", "wazka", "orzech", "korzen", "jarzebina", "lyzwy", "pozar", "nozyk", "lezak", "zaglowka", "zagiel", "zoladz", "zelazko", "zelki", "zeton", "zurek", "zyrandol", "zonkil", "zmija", "rzepa", "rzodkiewka", "rzesy", "zuraw", "bicz", "smycz", "placz", "kolacz", "gracz", "badacz", "kopacz", "trebacz", "tkacz", "odkurzacz", "rogacz", "puchacz", "biegacz", "oracz", "spawacz", "plywacz", "wspinacz", "kurczak", "buleczka", "kubeczek", "oczy", "uczen", "teczka", "sloneczko", "pieczarka", "boczek", "raczka", "liczydlo", "skoczek", "czapla", "czajka", "czolo", "czosnek", "czolno", "czarownica", "czytanka", "czubek", "czolg", "czwartek", "czas", "czulki", "czerwiec", "czarodziejka", "listonosz", "tusz", "afisz", "marsz", "arkusz", "pioropusz", "klawisz", "plaszcz", "deszcz", "kleszcz", "leszcz", "plusz", "mateusz", "tomasz", "poduszka", "uszy", "puszka", "daszek", "kieszen", "kasztan", "wieszak", "koszula", "paszport", "naszyjnik", "maszyna", "kaszel", "pasztet", "szafa", "szop", "szuflada", "szynka", "szpilka", "szelki", "szyja", "szyszka", "szparagi", "szpinak", "szklanka", "szkielet", "szarlotka", "szeryf", "drapak", "wiatrak", "pietro", "brama", "brat", "brew", "bransoletka", "brukselka", "braz", "bryla", "kabriolet", "abrakadabra", "kubraczek", "dobranoc", "srebro", "zebranie", "brykiet", "krab", "kraj", "krem", "krewetka", "krokus", "kropla", "kruk", "kreda", "kropka", "kryjowka", "krasnal", "okret", "akrobata", "gra", "groch", "grosz", "grabie", "granat", "grill", "grota", "grom", "grudzien", "grypa", "grejpfrut", "gramofon", "grahamka", "ogrodnik", "grafit", "miska", "kos", "aktor", "buraki", "cukier", "doktor", "dres", "drewno", "drob", "droga", "drogowskaz", "dromader", "drut", "druzyna", "garnek", "herbata", "hydrant", "jezioro", "kadra", "kamera", "kanarek", "kangur", "kaptur", "karuzela", "kefir", "kolor", "korale", "litr", "madrala", "metr", "modraszek", "morela", "muchomor", "mur", "nora", "papier", "parasol", "pazur", "piornik", "rabarbar", "reka", "rekin", "renifer", "robak", "rodzynki", "rogal", "rogi", "rondel", "ropucha", "rower", "rumianek", "rura", "strazak", "strus", "sweter", "tapir", "torba", "traktor", "trampolina", "tratwa", "trener", "trolejbus", "tron", "truskawka", "wiewiorka", "zadra"]);
+const wkey = w => w.toLowerCase().replace(/ł/g,'l').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+/* items without their own drawing that reuse a picture already in the app */
+const REUSE = {
+  lupa:'ph:act-find', nagroda:'ph:wygrana-nagroda', kret:'ph:krecik', tygrysek:'🐯', kluczyk:'🔑', czapeczka:'🧢', muszelka:'🐚', koszyk:'🧺',
+  nosek:'👃', lisek:'🦊', mleczko:'pic:kefir', astronauta:'🧑‍🚀', miseczka:'🥣',
+  pudel:'ph:pudel-lezy-na-fotelu', kolejka:'ph:kolejka-jedzie-do-lasu', lokomotywa:'ph:kolejka-jedzie-do-lasu',
+  'kolorowy parasol':'pic:parasol', 'ciepły sweter':'pic:sweter', 'duży kangur':'pic:kangur', 'ruda wiewiórka':'pic:wiewiorka',
+  'rudy renifer':'pic:renifer', 'rower Romka':'pic:rower', 'kret w kryjówce':'ph:krecik',
+  'Wiewiórka je orzechy.':'pic:wiewiorka', 'Renifer ma rogi.':'pic:renifer', 'Rekin ma duże zęby.':'pic:rekin',
+  'Kret kopie w trawie.':'ph:kret-kopie-w-trawie', 'Żaba wskoczyła do kałuży.':'ph:zaba-skacze'
+};
+const wpic = w => REUSE[w] || (WORD_PICS.has(wkey(w)) ? 'pic:' + wkey(w) : '');
+/* Phrases & sentences from MORE_PH that already have a scene picture (file ph/<text without Polish letters>.webp) */
+const PH_PICS = new Set(["pokretlo-agregatu", "odkrycie-sekretu", "mikroby-pod-mikroskopem", "akrobata-na-fotografii", "niedyskretny-biograf", "nakruszenie-okruchami", "agrafka-na-pokrowcu", "ukrainski-imigrant", "okragla-pokrywka", "pogromca-tygrysow", "emigrant-na-okrecie", "wygrana-nagroda", "zagraniczny-kongresmen", "ogrom-okrucienstwa", "kilogram-winogron", "stokrotki-w-ogrodzie", "sarna-stoi-w-sadzie", "osa-lata-nad-kapusta", "sabina-nosi-sukienke", "w-sobote-jemy-bigos", "mops-ma-maly-nosek", "smok-ma-sanki", "syrena-plywa-w-basenie", "tata-ma-kompas", "sos-jest-slony", "lisek-ma-maske", "sanie-i-sarna", "smok-w-sadzie", "sukienka-sabiny", "slony-sos", "pasek-i-maska", "kapusta-w-misce", "piasek-w-sandalach", "nosek-lisa", "kompas-i-globus", "lampa-leona", "latawiec-ali", "list-do-leny", "biala-lilia", "zielona-limonka", "pilot-i-walizka", "malina-i-melon", "delfin-i-pelikan", "lokomotywa-i-kolejka", "zaglowka-plynie-po-morzu", "zuraw-ma-dlugie-nogi", "mama-prasuje-zelazkiem", "babcia-gotuje-zurek", "na-plazy-stoi-lezak", "zmija-lezy-w-trawie", "wazka-lata-nad-woda", "bazant-chodzi-po-lace", "ola-je-zelki", "zoladz-lezy-pod-debem", "zima-jezdzimy-na-lyzwach", "zolte-zelki", "zaglowka-na-morzu", "zelazko-mamy", "zurek-z-jajkiem", "zolty-zonkil", "rzodkiewka-i-rzepa", "dlugie-rzesy", "lyzka-i-nozyczki", "slodkie-jezyny", "kaluza-na-drodze", "lezak-na-plazy", "wazka-nad-rzeka", "czapla-stoi-w-wodzie", "uczen-czyta-czytanke", "kurczak-je-ziarenka", "tata-wlacza-odkurzacz", "puchacz-czuwa-w-nocy", "w-czwartek-jemy-paczki", "mama-kroi-czosnek", "biegacz-wygral-mecz", "czarownica-ma-kota", "mleczko-jest-w-kubeczku", "trebacz-gra-na-trabce", "czarna-czapla", "czerwony-czolg", "kurczak-i-boczek", "mleczko-w-kubeczku", "kluczyk-do-teczki", "sloneczko-w-czerwcu", "uczen-z-teczka", "czosnek-i-pieczarki", "czarownica-na-miotle", "czubek-nosa", "szop-szuka-szyszki", "mateusz-ma-szelki", "w-szafie-wisi-koszula", "listonosz-puka-do-drzwi", "tomasz-pije-ze-szklanki", "pada-deszcz", "myszka-spi-w-szufladzie", "szeryf-ma-kapelusz", "babcia-piecze-szarlotke", "kasztany-leza-w-koszyku", "szara-szafa", "szynka-i-szpinak", "puszka-groszku", "mieciutka-poduszka", "szyszka-w-koszyku", "listonosz-w-plaszczu", "wieszak-na-kapelusz", "szklanka-kakao", "kasztan-w-kieszeni", "rafal-ma-rower", "romek-jedzie-na-rowerze", "kanarek-siedzi-na-karuzeli", "doktor-ma-kolorowy-parasol", "mama-nosi-czerwony-sweter", "robak-mieszka-pod-kora", "drewniana-tratwa", "madry-brat", "strus-i-krab", "grek-gryzie-okropna-bulke-grahamke", "grazyna-i-krystyna-gotuja-ogromny-groch", "gracjan-sprawil-krysi-ogromna-przykrosc", "grekowi-spodobala-sie-corka-krawca-z-krakowa", "greczynka-z-mokradel-ma-grype", "na-ekranie-widac-akrobatke-niosaca-gramofon", "brat-ma-brazowy-kabriolet", "strazak-stoi-przy-drabinie", "krasnal-ma-kredki", "rogal-z-serem", "nora-robaka", "ala-ma-latawiec", "lena-ma-list", "pilot-ma-walizke", "delfin-lubi-plywac", "pelikan-ma-dlugi-dziob", "lampa-stoi-na-stole", "ola-lubi-maliny", "kolejka-jedzie-do-lasu", "jelen-stoi-na-polanie", "pudel-lezy-na-fotelu", "lalka-ma-lilie"]);
+const phKey = t => wkey(t).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const phpic = t => REUSE[t] || (PH_PICS.has(phKey(t)) ? 'ph:' + phKey(t) : '');
+SOUNDS.forEach(s => {
+  (MORE[s.id] || []).forEach(([list, p]) => list.split(' ').forEach(w => s.words.push([w, wpic(w), p])));
+  if (s.clustersOnly) Object.entries(MORE_CL).forEach(([k, list]) => list.split(' ').forEach(w => s.clusters[k].words.push([w, wpic(w)])));
+  [...s.phrases, ...s.sentences].forEach(x => { if (!x[1]) x[1] = phpic(x[0]); });
+  const m = MORE_PH[s.id]; if (m) { m.phrases.forEach(x => s.phrases.push([x, phpic(x)])); m.sentences.forEach(x => s.sentences.push([x, phpic(x)])); }
+});
+/* own scene pictures that replace the earlier generic ones */
+const OVR = {"marchewka dla barana": "ph:marchewka-dla-barana", "rogaty baran": "ph:rogaty-baran", "ruda kura": "ph:ruda-kura", "robot": "ph:robot", "Rak ma duże szczypce.": "ph:rak-ma-duze-szczypce", "Ola rysuje rakietę.": "ph:ola-rysuje-rakiete", "Rano Romek je racuchy.": "ph:rano-romek-je-racuchy", "Robot ma radio.": "ph:robot-ma-radio", "Robert lubi marchewkę.": "ph:robert-lubi-marchewke", "Korona leży na komodzie.": "ph:korona-lezy-na-komodzie", "Baran je marchewkę.": "ph:baran-je-marchewke", "Kura ma pióra.": "ph:kura-ma-piora", "Mama kupiła ser i pomidory.": "ph:mama-kupila-ser-i-pomidory", "Marek ma czerwony motor.": "ph:marek-ma-czerwony-motor", "Dinozaur ma ogon.": "ph:dinozaur-ma-ogon", "Rekin ma duże zęby.": "ph:rekin-ma-duze-zeby", "Renifer ma rogi.": "ph:renifer-ma-rogi", "Wiewiórka je orzechy.": "ph:wiewiorka-je-orzechy", "tygrysek": "ph:tygrysek", "mokry bóbr": "ph:mokry-bobr", "Do Grecji jechałam prędkim mikrobusem.": "ph:do-grecji-jechalam-predkim-mikrobusem", "szampon dla myszy": "ph:szampon-dla-myszy", "Szymek gra w szachy.": "ph:szymek-gra-w-szachy", "Myszka ma szczoteczkę.": "ph:myszka-ma-szczoteczke", "Basia myje szybę.": "ph:basia-myje-szybe", "Pluszak śpi na poduszce.": "ph:pluszak-spi-na-poduszce", "Kalosze stoją w koszu.": "ph:kalosze-stoja-w-koszu", "Sowa lata nocą.": "ph:sowa-lata-noca", "Pies ma nos.": "ph:pies-ma-nos", "Czajnik stoi na kuchence.": "ph:czajnik-stoi-na-kuchence", "Kuba je czereśnie.": "ph:kuba-je-czeresnie", "Ola dostała paczkę.": "ph:ola-dostala-paczke", "Tata ma klucz.": "ph:tata-ma-klucz", "Kuba ma miecz.": "ph:kuba-ma-miecz", "Jeżyk śpi pod liściem.": "ph:jezyk-spi-pod-lisciem", "Żaba skacze do wody.": "ph:zaba-skacze-do-wody", "Samolot leci nad lasem.": "ph:samolot-leci-nad-lasem", "Ala ma sanki.": "ph:ala-ma-sanki", "Masło jest na stole.": "ph:maslo-jest-na-stole", "Kosmonauta leci w kosmos.": "ph:kosmonauta-leci-w-kosmos"};
+(function ovr(o) {
+  if (!o || typeof o !== 'object') return;
+  if (Array.isArray(o) && typeof o[0] === 'string' && typeof o[1] === 'string' && Object.prototype.hasOwnProperty.call(OVR, o[0])) o[1] = OVR[o[0]];
+  Object.values(o).forEach(ovr);
+})([SOUNDS, NEUTRAL]);
+const EXPIC = {"Kubeczek": ["kubeczek"], "Malowanie sufitu": ["malowanie-sufitu"], "Ryjek i uśmiech": ["ryjek", "usmiech"], "Konik": ["konik"], "Liczenie ząbków": ["liczenie-zabkow"], "Płotek": ["plotek"], "Język śpi na dole": ["jezyk-spi"], "Wąska wstążka": ["wstazka"], "Wiaterek": ["wiaterek"], "Trampolina": ["trampolina"], "Młoteczek": ["mloteczek"], "Przysysanie": ["przysysanie"], "Kółka na suficie": ["kolka"], "Kwadraty na suficie": ["kwadraty"], "Trójkąty na suficie": ["trojkaty"], "Pchamy płotek": ["pchamy-plotek"], "Biedronka": ["biedronka"], "Parskanie": ["parskanie"], "Język do noska": ["do-noska"], "Lizanie wargi": ["lizanie-wargi"], "Szybkie la-la": ["la-la"]};
+const POS = ['na początku','w środku','na końcu'];
+const PRAISE = ['Brawo','Świetnie','Super','Doskonale','Ekstra'];
+
+/* Build the level path for one sound */
+function levels(s) {
+  const L = [];
+  const lv = (id, title, desc, acts) => { acts = acts.filter(Boolean); if (acts.length) L.push({ id, title, desc, acts }); };
+  const syl = a => a.map(x => [x]);
+  const wk = s.warm || s.id;
+  lv('warm', 'Rozgrzewka buzi', 'Co dzień inne ćwiczenia języka i warg.', [
+    WARM[wk] && { id:'warm', type:'warm', title:'Gimnastyka buzi', desc:'4 ćwiczenia, każde 10 razy — co dzień inne', items: WARM[wk], wk }]);
+  if (s.clustersOnly) {
+    Object.entries(s.clusters).forEach(([k, c]) => lv('cl' + k, `Zbitka ${k}`, `${k}: sylaby, słowa i kostka.`, [
+      { id:'cs', type:'rep', title:`${k}: sylaby`, desc: c.syl.slice(0, 3).join(', ') + '…', items: syl(c.syl) },
+      { id:'cw', type:'rep', title:`${k}: słowa`, desc: c.words.slice(0, 3).map(x => x[0]).join(', ') + '…', items: c.words, shuffle: true },
+      c.words.length >= 4 && { id:'cd', type:'dice', title:`${k}: kostka`, desc:'Rzuć i powtórz', items: c.words }]));
+    lv('phr', 'Wyrażenia', 'Dwa, trzy słowa ze zbitkami.', [
+      { id:'phr', type:'rep', title:'Powtórz wyrażenia', desc:'Każde 3 razy, co dzień inne', items: s.phrases, reps: 3, shuffle: true, take: 6 }]);
+    lv('sen', 'Zdania', 'Całe zdania, wolno i wyraźnie.', [
+      { id:'sen', type:'rep', title:'Powtórz zdania', desc:'Każde 3 razy, co dzień inne', items: s.sentences, reps: 3, shuffle: true, take: 6 }]);
+    return L;
+  }
+  lv('ear', 'Uszko', 'Słyszę głoskę, rozróżniam podobne słowa.', [
+    { id:'find', type:'find', title:`Gdzie jest ${s.label}?`, desc:'Znajdź obrazek z głoską' },
+    s.pairs.length >= 2 && { id:'pairs', type:'pairs', title:'Uważne ucho', desc:'Które słowo słyszysz?' },
+    { id:'pos', type:'pos', title:'Początek, środek, koniec', desc:'Gdzie ukryła się głoska?' }]);
+  if (s.prep) lv('prep', 'Stukamy językiem', 'Przygotowanie do wibracji: t-d, dda, bda.', [
+    { id:'prep', type:'rep', title:'Szybkie stukanie', desc:'Każde 10 razy, coraz szybciej', items: syl(s.prep), reps: 10, shuffle: true, take: 6 }]);
+  lv('syl', 'Sylaby', 'Głoska z samogłoskami.', [
+    { id:'open', type:'rep', title: s.syl.open.slice(0, 3).join(', ') + '…', desc:'Sylaby otwarte', items: syl(s.syl.open) },
+    s.syl.mid && { id:'mid', type:'rep', title: s.syl.mid.slice(0, 3).join(', ') + '…', desc:'Między samogłoskami', items: syl(s.syl.mid) },
+    s.syl.close && { id:'close', type:'rep', title: s.syl.close.slice(0, 3).join(', ') + '…', desc:'Na końcu sylaby', items: syl(s.syl.close) }]);
+  [0, 1, 2].forEach(p => {
+    const w = s.words.filter(x => x[2] === p);
+    if (!w.length) return;
+    lv('w' + p, `Słowa: ${s.label} ${POS[p]}`, `Wyrazy z ${s.low} ${POS[p]}.`, [
+      { id:'rep', type:'rep', title:'Powtórz 5 razy', desc:'Łapka za każde powtórzenie', items: w, shuffle: true },
+      w.length >= 4 && { id:'dice', type:'dice', title:'Rzuć kostką', desc:'Kostka wybiera słowo', items: w }]);
+  });
+  lv('phr', 'Wyrażenia', 'Dwa, trzy słowa razem.', [
+    { id:'phr', type:'rep', title:'Powtórz wyrażenia', desc:'Każde 3 razy, co dzień inne', items: s.phrases, reps: 3, shuffle: true, take: 6 }]);
+  lv('sen', 'Zdania', 'Całe zdania, wolno i wyraźnie.', [
+    { id:'sen', type:'rep', title:'Powtórz zdania', desc:'Każde 3 razy, co dzień inne', items: s.sentences, reps: 3, shuffle: true, take: 6 }]);
+  return L;
+}
+
+/* ================= DRAWN PICTURES =================
+   Hand-drawn doodles replace their emoji everywhere (cards, dice, menu, stickers).
+   Add more: PICS['🦉'] = `<svg …>`. Anything not drawn yet shows the emoji. */
+const PIC_FILES = {"🐟": "ryba", "🦞": "rak", "🚀": "rakieta", "🤖": "robot", "🧣": "szalik", "♟️": "szachy", "🏫": "szkola", "🪥": "szczoteczka", "🥞": "racuchy", "📻": "radio", "🐮": "krowa", "🥕": "marchewka", "👑": "korona", "🐏": "baran", "🐔": "kura", "⛰️": "gora", "🧀": "ser", "🍅": "pomidor", "💻": "komputer", "🏍️": "motor", "🦕": "dinozaur", "🥦": "kalafior", "🪜": "drabina", "🦦": "wydra", "🐞": "biedronka", "🛏️": "koldra", "🌿": "trawa", "🎺": "trabka", "🎭": "teatr", "🌬️": "wiatr", "🔺": "trojkat", "🐍": "kobra", "🐊": "krokodyl", "🦬": "zubr", "🍐": "gruszka", "🖼️": "rama", "🌼": "stokrotka", "🦙": "lama", "🔮": "kula", "🖍️": "kredki", "🚰": "kran", "🎤": "mikrofon", "🧷": "agrafka", "🚋": "tramwaj", "🧴": "szampon", "🐭": "myszka", "🐁": "mysz", "🐚": "muszla", "🍚": "kasza", "🪟": "szyba", "🧸": "pluszak", "🐦": "ptaszek", "🧺": "kosz", "👒": "kapelusz", "🥾": "kalosz", "🍲": "gulasz", "🥣": "miska", "💰": "kasa", "🦉": "sowa", "✈️": "samolot", "🧃": "sok", "🛷": "sanki", "🥬": "salata", "🎲": "kostka", "🧈": "maslo", "🌵": "kaktus", "🧑‍🚀": "kosmonauta", "👃": "nos", "🐶": "pies", "🦊": "lis", "🍍": "ananas", "🚌": "autobus", "🥥": "kokos", "🧢": "czapka", "🍫": "czekolada", "🫖": "czajnik", "🍒": "czeresnie", "🍩": "paczek", "🧙": "czarodziej", "🦆": "kaczka", "🛢️": "beczka", "🌈": "tecza", "📦": "paczka", "🔑": "klucz", "🗡️": "miecz", "⚽": "mecz", "🪄": "czar", "🐸": "zaba", "🦒": "zyrafa", "🏞️": "rzeka", "🐢": "zolw", "🪲": "zuk", "💡": "zarowka", "🗼": "wieza", "⛈️": "burza", "🌹": "roza", "🌊": "morze", "🦔": "jezyk", "🍦": "lody", "🦁": "lew", "🍭": "lizak", "🪆": "lalka", "🎈": "balon", "🐨": "koala", "📱": "telefon", "🧅": "cebula", "🦵": "kolano", "🦋": "motyl", "🛋️": "fotel", "🏨": "hotel", "🏅": "medal", "🪣": "wiadro", "📮": "adres", "🦓": "zebra", "🦫": "bobr", "🧔": "broda", "🐯": "tygrys", "🏡": "ogrod", "🐱": "kot", "🏠": "dom", "🍌": "banan", "🚗": "auto", "🥚": "jajko", "🐼": "panda", "🐧": "pingwin", "🍎": "jablko", "👟": "but", "🐵": "malpa", "🥝": "kiwi", "pic:brokul": "brokul", "pic:kos": "kos", "pic:kaszka": "kaszka", "pic:car": "car"};
+const EX_FILES = {'🧶':'klebek','🥛':'mleczko','🧁':'babeczka','🏆':'puchar','🌟':'gwiazdka','act:rep':'act-rep','act:dice':'act-dice','act:drum':'act-drum','act:warm':'wstazka'};
+WORD_PICS.forEach(f => { PIC_FILES['pic:' + f] = f; });
+/* pic/ and ph/ pictures are published bundled in packs/*.json (an artifact may hold at most 512 files).
+   If packs/ is missing (e.g. the folder opened from disk), the loose files in pic/ and ph/ are used. */
+const PACK = {}, BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+let LOOSE = false;
+const img = (path, cls) => /^(pic|ph)\//.test(path)
+  ? `<img class="${cls}" src="${LOOSE ? path : PACK[path] || BLANK}" data-p="${path}" alt="" draggable="false">`
+  : `<img class="${cls}" src="${path}" alt="" draggable="false">`;
+const fillImgs = () => document.querySelectorAll('img[data-p]').forEach(i => { const s = LOOSE ? i.dataset.p : PACK[i.dataset.p]; if (s && i.getAttribute('src') !== s) i.src = s; });
+fetch('packs/index.json').then(r => { if (!r.ok) throw 0; return r.json(); })
+  .then(list => list.forEach(n => fetch('packs/' + n).then(r => r.json()).then(m => { Object.assign(PACK, m); fillImgs(); })))
+  .catch(() => { LOOSE = true; fillImgs(); });
+const PICS = Object.fromEntries([...Object.entries(PIC_FILES).map(([e, f]) => [e, `pic/${f}.webp`]), ...Object.entries(EX_FILES).map(([e, f]) => [e, `ex/${f}.webp`])]);
+const P = em => !em ? '' : em.startsWith('st:') ? img(`st/${catF() ? 'luna' : 'lloyd'}-${em.slice(3)}.webp`, 'ipic sc st') : em.startsWith('ph:') ? img(`ph/${em.slice(3)}.webp`, 'ipic sc') : PICS[em] ? img(PICS[em], 'ipic') : `<i class="emo">${em}</i>`;
+/* syllables are spoken as SOUNDS: the synthesizer must not spell "y" as the letter "igrek" */
+const SYL = new Set(SOUNDS.flatMap(s => [...(s.prep || []), ...Object.values(s.syl || {}).flat(), ...Object.values(s.clusters || {}).flatMap(c => c.syl)]));
+const ttsText = t => SYL.has(t) ? t.replace(/y+/g, 'yy').replace(/-/g, ' ') + '.' : t;
+
+/* ================= STATE ================= */
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('lp-' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('lp-' + k, JSON.stringify(v)); } catch (e) {} }
+};
+let profile = store.get('profile', null);          // {name, sex:'f'|'m', cat:'f'|'m'}
+let opts = store.get('opts', { voice:'', rate:0.9 });
+let muted = store.get('muted', false), stars = store.get('stars', 0);
+let snd = null, S = null, draft = null, here = null, prevHere = null;
+const app = document.getElementById('app');
+const shuffle = a => a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const icon = id => `<svg aria-hidden="true"><use href="#${id}"/></svg>`;
+const catF = () => !profile || profile.cat !== 'm';
+const catName = (f = catF()) => f ? 'Luna' : 'Lloyd';
+const girl = () => profile && profile.sex === 'f';
+const show = (fn, ...a) => { document.body.classList.toggle('boy', !catF()); here = () => fn(...a); fn(...a); };
+/* paws = the app's currency: 1 paw per repetition / correct answer; stickers unlock at milestones */
+/* three kinds of stickers:
+   - DAILY: paws collected TODAY (start again every midnight)
+   - STICKERS: all paws ever (big, slow collection)
+   - STREAK: days in a row with practice (a day counts from 10 paws) */
+/* big collection: first sticker at 200 paws, then every 200 */
+const STICKERS = [['🐟','Rybka'],['🧶','Kłębek'],['🥛','Mleczko'],['🐭','Myszka'],['🍭','Lizak'],['🧁','Babeczka'],['🧸','Miś'],['🚀','Rakieta'],['🏅','Medal'],['🏆','Puchar'],['🌟','Gwiazdka'],['ph:tygrys-w-ogrodzie','Tygrysek']].map((x, i) => [(i + 1) * 200, ...x]);
+/* DAILY stickers scale with the child's own usual day: the 5th sticker = an average day
+   (average of the last 14 practice days, today not counted; 100 paws until there are 3 such days) */
+const DAILY_PICS = [['🎈','Balonik'],['🐞','Biedronka'],['🦋','Motylek'],['🐸','Żabka'],['🌈','Tęcza'],['🍦','Lody'],['🍩','Pączek'],['🐧','Pingwin']];
+const DAILY_X = [.2, .4, .6, .8, 1, 1.25, 1.5, 2];
+function avgDay() {
+  const t = dkey(new Date());
+  const days = Object.keys(pawDay).filter(k => k !== t && (pawDay[k] || 0) >= ACTIVE).sort().slice(-14);
+  if (days.length < 3) return 100;
+  return Math.min(300, Math.max(40, days.reduce((a, k) => a + pawDay[k], 0) / days.length));
+}
+let _daily = null;
+function daily() {
+  const t = dkey(new Date());
+  if (_daily && _daily.t === t) return _daily.list;
+  const avg = avgDay(); let prev = 0;
+  const list = DAILY_X.map((x, i) => { const v = Math.max(prev + 5, Math.max(10, Math.round(avg * x / 5) * 5)); prev = v; return [v, ...DAILY_PICS[i]]; });
+  _daily = { t, list }; return list;
+}
+/* streak rewards = things the dog WEARS while the streak lasts (they come off after a missed day) */
+/* streak = the dog's outfit grows day by day (pictures st/lloyd-*.webp, st/luna-*.webp); it resets after a missed day */
+const STREAK = [[1,'st:obroza','Obroża'],[3,'st:medal','Medal'],[5,'st:szalik','Szalik'],[7,'st:korona','Korona'],[10,'st:gwiazda','Super Gwiazda'],[14,'st:peleryna','Peleryna'],[21,'st:tron','Król']];
+Object.defineProperty(STREAK[6], 2, { get: () => catF() ? 'Królowa' : 'Król', enumerable: true });
+const stage = (n = streak()) => [...STREAK].reverse().find(x => n >= x[0]);
+function gear(f) {
+  const n = streak(), g = [];
+  if (n >= 2) g.push(['motyl', 'pic/motyl']);
+  if (n >= 14) g.push(['korona', 'pic/korona']); else if (n >= 3) g.push(['kapelusz', 'pic/kapelusz']);
+  if (n >= 5) g.push(['medal', 'pic/medal']);
+  if (n >= 6) g.push(['balon', 'pic/balon']);
+  if (n >= 30) g.push(['gwiazdka', 'ex/gwiazdka']);
+  return g.map(([c, src]) => img(`${src}.webp`, `acc a-${c}`)).join('');
+}
+/* Polish plural for 'łapka' */
+const plPaw = n => n === 1 ? 'łapka' : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) ? 'łapki' : 'łapek';
+const ACTIVE = 10; // paws needed for a day to count in the calendar
+const pawIcon = () => '<svg class="pi" viewBox="0 0 40 40" aria-hidden="true"><use href="#paw"/></svg>';
+let pawDay = store.get('pawDay', {});
+const dkey = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const todayPaws = () => pawDay[dkey(new Date())] || 0;
+const activeOn = k => (pawDay[k] || 0) >= ACTIVE || (store.get('log', {})[k] || 0) >= ACTIVE;
+function streak() { // days in a row; today still counts as "not missed yet"
+  const d = new Date(); let n = 0;
+  if (!activeOn(dkey(d))) d.setDate(d.getDate() - 1);
+  while (activeOn(dkey(d))) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+let best = Math.max(store.get('bestStreak', 0), streak()); store.set('bestStreak', best);
+function earn(n = 1) {
+  stars += n; store.set('stars', stars);
+  const k = dkey(new Date()); pawDay[k] = (pawDay[k] || 0) + n; store.set('pawDay', pawDay);
+  const st = streak(); if (st > best) { best = st; store.set('bestStreak', best); }
+  if (S) S.earned = (S.earned || 0) + n;
+  const c = document.getElementById('pc'); if (c) { c.textContent = stars; c.parentNode.classList.remove('pop'); void c.offsetWidth; c.parentNode.classList.add('pop'); }
+}
+const nextSticker = () => STICKERS.find(x => x[0] > stars);
+/* stickers are GIVEN one at a time: at most 1 new sticker per finished exercise.
+   A sticker whose threshold is reached waits for the next exercise. given = {a:[...], s:[...], day, d:[...]} */
+const qualified = () => new Set([...STICKERS.filter(x => stars >= x[0]).map(x => 'a' + x[0]), ...daily().filter(x => todayPaws() >= x[0]).map(x => 'd' + x[0]), ...STREAK.filter(x => best >= x[0]).map(x => 's' + x[0])]);
+let given = store.get('given', null);
+function giv() {
+  const t = dkey(new Date());
+  if (!given) { const q = [...qualified()]; given = { a: q.filter(k => k[0] === 'a'), s: q.filter(k => k[0] === 's'), day: t, d: q.filter(k => k[0] === 'd') }; store.set('given', given); }
+  if (given.day !== t) { given.day = t; given.d = []; store.set('given', given); }
+  return given;
+}
+const has = k => giv()[k[0]].includes(k);
+const owned = () => new Set(allStk().map(x => x[0]).filter(has));
+const waiting = () => { const q = qualified(); return ['s', 'a', 'd'].flatMap(p => allStk().filter(([k]) => k[0] === p)).filter(([k]) => q.has(k) && !has(k)); };
+function award() { const w = waiting()[0]; if (!w) return null; const g = giv(); g[w[0][0]].push(w[0]); store.set('given', g); return w[1]; }
+const allStk = () => [...STICKERS.map(x => ['a' + x[0], x]), ...daily().map(x => ['d' + x[0], x]), ...STREAK.map(x => ['s' + x[0], x])];
+const crownOn = () => streak() >= 2;
+const nextGift = () => STREAK.find(x => x[0] > streak());
+
+/* ================= CAT ================= */
+/* fluffy outline: a row of small ink "curls" around an ellipse, some left open like a quick sketch */
+function scallop(cx, cy, rx, ry, a0, a1, n, bump, skip = []) {
+  let d = '';
+  const P = (t, k = 1) => [(cx + rx * k * Math.cos(t)).toFixed(1), (cy + ry * k * Math.sin(t)).toFixed(1)];
+  for (let i = 0; i < n; i++) {
+    if (skip.includes(i)) continue;
+    const t0 = (a0 + (a1 - a0) * i / n) * Math.PI / 180, t1 = (a0 + (a1 - a0) * (i + 1) / n) * Math.PI / 180;
+    const k = 1 + bump * (0.7 + 0.6 * ((i * 37) % 7) / 6);
+    d += `M${P(t0)}Q${P((t0 + t1) / 2, k)} ${P(t1)}`;
+  }
+  return d;
+}
+const CAT_INK = {
+  head: scallop(80, 64, 41, 35, -52, 232, 22, 0.1, [4, 12, 17]),
+  body: scallop(80, 126, 40, 40, -38, 218, 18, 0.08, [8, 9]),
+};
+function cat(cls = '', f = catF(), crown = true) {
+  const img = `<img class="cat dog ${f ? 'luna' : 'lloyd'} ${cls}" src="${f ? 'luna.webp' : 'lloyd.webp'}" alt="" aria-hidden="true" draggable="false">`; // Luna & Lloyd: your watercolor dogs
+  // a crown while the child practises 2+ days in a row; it disappears after a missed day
+  const sg = crown && stage();
+  return sg ? `<img class="cat dog ${f ? 'luna' : 'lloyd'} stg stg${STREAK.indexOf(sg) + 1} ${cls}" src="st/${f ? 'luna' : 'lloyd'}-${sg[1].slice(3)}.webp" alt="" aria-hidden="true" draggable="false">` : img;
+  const fur = f ? '#f4b47c' : '#aeb8c9', dk = f ? '#d98845' : '#7f8ca5', ink = '#1f1f22';
+  return `<svg class="cat ${cls}" viewBox="0 0 160 176" aria-hidden="true">
+  <g filter="url(#paint)">
+    <path d="M112 156 C150 158 156 108 134 96" fill="none" stroke="${fur}" stroke-width="17" stroke-linecap="round"/>
+    <path d="M140 110 C143 102 139 97 134 96" fill="none" stroke="${dk}" stroke-width="15" stroke-linecap="round" opacity=".8"/>
+    <ellipse cx="80" cy="126" rx="40" ry="40" fill="${fur}"/>
+    <ellipse cx="50" cy="122" rx="12" ry="24" fill="${dk}" opacity=".45"/><ellipse cx="110" cy="122" rx="12" ry="24" fill="${dk}" opacity=".45"/>
+    <path d="M49 44 L45 9 L70 30 Z M111 44 L115 9 L90 30 Z" fill="${fur}"/>
+    <path d="M50 36 L48 17 L62 29 Z M110 36 L112 17 L98 29 Z" fill="#f3a3b4"/>
+    <ellipse cx="80" cy="64" rx="41" ry="35" fill="${fur}"/>
+    <ellipse cx="80" cy="40" rx="24" ry="11" fill="${dk}" opacity=".6"/>
+    <ellipse cx="56" cy="52" rx="9" ry="12" fill="${dk}" opacity=".35"/><ellipse cx="104" cy="52" rx="9" ry="12" fill="${dk}" opacity=".35"/>
+    <g fill="${dk}" opacity=".32"><ellipse cx="62" cy="108" rx="7" ry="5"/><ellipse cx="100" cy="140" rx="9" ry="6"/><ellipse cx="58" cy="142" rx="6" ry="5"/><ellipse cx="106" cy="104" rx="6" ry="4"/><ellipse cx="93" cy="48" rx="7" ry="4"/><ellipse cx="66" cy="47" rx="5" ry="3"/><ellipse cx="122" cy="120" rx="5" ry="7"/></g>
+    <ellipse cx="80" cy="120" rx="20" ry="27" fill="#fffaf3"/>
+    <ellipse cx="80" cy="78" rx="18" ry="13" fill="#fffaf3"/>
+    <ellipse cx="59" cy="76" rx="6" ry="4" fill="#f59ab0" opacity=".7"/><ellipse cx="101" cy="76" rx="6" ry="4" fill="#f59ab0" opacity=".7"/>
+    <ellipse cx="63" cy="161" rx="12" ry="7" fill="${fur}"/><ellipse cx="97" cy="161" rx="12" ry="7" fill="${fur}"/>
+    <path d="M26 16 c-4 -6 -12 -1 -8 5 l8 8 l8 -8 c4 -6 -4 -11 -8 -5z" fill="#e8505b" opacity=".85"/>
+  </g>
+  <g fill="none" stroke="${ink}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" filter="url(#wob)">
+    <path d="${CAT_INK.head}"/>
+    <path d="M64 31 q16 -6 32 0"/>
+    <path d="M49 44 L45 9 Q58 17 69 30 M111 44 L115 9 Q102 17 91 30"/>
+    <path d="M50 30 l-1 -9 M110 30 l1 -9" stroke-width="1.7"/>
+    <path d="${CAT_INK.body}"/>
+    <path d="M52 160 q1 -9 11 -9 q10 0 11 9 q-11 4 -22 0z M86 160 q1 -9 11 -9 q10 0 11 9 q-11 4 -22 0z"/>
+    <path d="M60 157 v4 M66 157 v4 M94 157 v4 M100 157 v4" stroke-width="1.7"/>
+    <path d="M114 157 C152 159 157 108 133 94 M117 146 C141 146 143 114 131 105 M133 94 q-5 4 -2 11"/>
+    <path d="M73 108 q5 3 0 7 M88 116 q-5 3 0 7 M76 128 q5 3 0 7 M70 44 q5 -4 10 0 M82 41 q5 -4 10 0 M56 112 q4 2 2 6 M106 128 q-4 2 -2 6 M60 132 q-4 3 0 6 M100 110 q4 3 1 6 M52 64 q-3 3 -1 6 M108 64 q3 3 1 6 M126 132 q4 2 2 6" stroke-width="1.7"/>
+    <path d="M40 72 l-16 -2 M41 78 l-15 3 M120 72 l16 -2 M119 78 l15 3" stroke-width="1.8"/>
+    <path d="M71 80 q9 9 18 0" stroke-width="2.1"/>
+    <path d="M26 16 c-4 -6 -12 -1 -8 5 l8 8 l8 -8 c4 -6 -4 -11 -8 -5z" stroke-width="2"/>
+    <path d="M136 14 l1 9 M146 18 l-4 7 M152 28 l-8 3" stroke-width="2.1"/>
+  </g>
+  <g fill="${ink}">
+    <ellipse cx="66" cy="62" rx="5.6" ry="6.6"/><ellipse cx="94" cy="62" rx="5.6" ry="6.6"/>
+    <path d="M75 72 q5 -3 10 0 q-1 5 -5 6 q-4 -1 -5 -6z"/>
+  </g>
+  <circle cx="68.2" cy="59.6" r="1.9" fill="#fff"/><circle cx="96.2" cy="59.6" r="1.9" fill="#fff"/><circle cx="78.5" cy="73" r=".9" fill="#fff"/>
+  <ellipse class="mouth" cx="80" cy="85" rx="4.6" ry="3.4" fill="#ec7f95" stroke="${ink}" stroke-width="1.7"/>
+  ${f ? `<g filter="url(#wob)"><path d="M58 94 Q80 104 102 94" fill="none" stroke="#bfe3c4" stroke-width="7" stroke-linecap="round"/><path d="M57 90.5 Q80 100.5 103 90.5 M59 97.5 Q80 107.5 101 97.5" fill="none" stroke="${ink}" stroke-width="1.7"/><circle cx="70" cy="98" r="1.6" fill="#ec7f95"/><circle cx="80" cy="100" r="1.6" fill="#ec7f95"/><circle cx="90" cy="98" r="1.6" fill="#ec7f95"/>
+      <path d="M101 30 l-11 -8 l1 14 z M101 30 l12 -5 l-4 12 z" fill="#f7b3c6" stroke="${ink}" stroke-width="1.8" stroke-linejoin="round"/><circle cx="101" cy="30" r="3" fill="#ec7f95" stroke="${ink}" stroke-width="1.8"/></g>`
+    : `<g filter="url(#wob)"><path d="M80 98 l-13 -7 v14 z M80 98 l13 -7 v14 z" fill="#a9d2f2" stroke="${ink}" stroke-width="1.8" stroke-linejoin="round"/><circle cx="80" cy="98" r="3.2" fill="#6fa8dc" stroke="${ink}" stroke-width="1.8"/></g>`}
+  </svg>`;
+}
+
+/* ================= VOICE: best natural Polish voice on the device ================= */
+const hasTTS = 'speechSynthesis' in window;
+let plVoices = [];
+const FEM = /zofia|zosia|paulina|ewa|agnieszka|maja|google polski|female/i, MAL = /marek|adam|krzysztof|jacek|piotr|tomasz|andrzej|\bjan\b|\bmale/i;
+const isMale = v => !!v && MAL.test(v.name) && !/female/i.test(v.name);
+function score(v, f) {
+  let s = 0;
+  if (/natural|neural|online/i.test(v.name)) s += 6;     // Edge: "Zofia Online (Natural)"
+  if (/premium|enhanced|rozszerz/i.test(v.name)) s += 5; // Apple enhanced voices
+  if (/google/i.test(v.name)) s += 4;                     // Chrome online voice
+  if (f ? FEM.test(v.name) : isMale(v)) s += 20;         // the cat's gender matters most
+  if (!f && !isMale(v)) s -= 5;
+  if (!v.localService) s += 1;
+  return s;
+}
+function loadVoices() {
+  plVoices = hasTTS ? speechSynthesis.getVoices().filter(v => /^pl/i.test(v.lang)) : [];
+  if (here && document.querySelector('.set')) here();
+}
+if (hasTTS) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
+function pickVoice(f = catF()) {
+  const want = f ? opts.voiceF : opts.voiceM;
+  if (want) { const v = plVoices.find(x => x.name === want); if (v) return v; }
+  return [...plVoices].sort((a, b) => score(b, f) - score(a, f))[0] || null;
+}
+const talk = on => document.querySelectorAll('.cat').forEach(c => c.classList.toggle('talk', on));
+let player = null;
+function stopAll() { if (player) { player.pause(); player = null; } if (hasTTS) speechSynthesis.cancel(); talk(false); }
+function speak(text, f = catF()) {
+  return new Promise(res => {
+    if (muted || !hasTTS) return res();
+    const u = new SpeechSynthesisUtterance(ttsText(text)), v = pickVoice(f);
+    u.lang = 'pl-PL'; u.rate = opts.rate; if (v) u.voice = v;
+    // a female voice for Lloyd is pitched down; a male voice for Luna is pitched up
+    u.pitch = f ? (isMale(v) ? 1.45 : 1.1) : (isMale(v) ? 0.95 : 0.5);
+    const done = () => { clearTimeout(t); talk(false); res(); };
+    const t = setTimeout(done, 2000 + text.length * 160);
+    u.onend = u.onerror = done;
+    talk(true); speechSynthesis.speak(u);
+  });
+}
+/* say(): the device's Polish voice (key kept only to name the phrase) */
+/* Recorded voice (ElevenLabs or the author's own): audio/<key>-f.mp3 (Luna) / audio/<key>-m.mp3 (Lloyd).
+   Only keys listed in AUDIO are played from files; everything else falls back to the device voice. */
+const AUDIO = new Set(['choose-level-f', 'dice-f', 'end-good-f', 'end-perfect-f', 'find-cz-f', 'find-l-f', 'find-r-f', 'find-s-f', 'find-sz-f', 'find-zh-f', 'hello-f', 'hello-m', 'listen-f', 'pos-f', 'praise-0-f', 'praise-1-f', 'praise-2-f', 'praise-3-f', 'praise-4-f', 'rep-f', 'repeat-now-f', 'retry-f', 'warm-biedronka-f', 'warm-jezyk-do-noska-f', 'warm-jezyk-spi-na-dole-f', 'warm-kolka-na-suficie-f', 'warm-konik-f', 'warm-kubeczek-f', 'warm-kwadraty-na-suficie-f', 'warm-liczenie-zabkow-f', 'warm-lizanie-wargi-f', 'warm-malowanie-sufitu-f', 'warm-mloteczek-f', 'warm-parskanie-f', 'warm-pchamy-plotek-f', 'warm-plotek-f', 'warm-przysysanie-f', 'warm-ryjek-i-usmiech-f', 'warm-szybkie-la-la-f', 'warm-trampolina-f', 'warm-trojkaty-na-suficie-f', 'warm-waska-wstazka-f', 'warm-wiaterek-f', 'woof-f', 'woof-m']);
+function playFile(src, text, f) {
+  return new Promise(res => {
+    const a = new Audio(src); player = a;
+    const done = () => { talk(false); res(); };
+    const fail = () => { if (player === a) { player = null; talk(false); speak(text, f).then(res); } else res(); }; // file missing or blocked: device voice
+    a.onended = done; a.onerror = fail; talk(true);
+    a.play().catch(fail);
+  });
+}
+async function say(text, key, f = catF()) {
+  stopAll(); if (muted) return;
+  const k = key && `${slug(key)}-${f ? 'f' : 'm'}`; // file name: Polish letters and spaces → a-z and '-'
+  if (k && AUDIO.has(k)) return playFile(`audio/${k}.mp3`, text, f);
+  return speak(text, f);
+}
+
+
+const TR = { 'ą':'a','ć':'c','ę':'e','ł':'l','ń':'n','ó':'o','ś':'s','ź':'z','ż':'z' };
+const slug = s => s.toLowerCase().replace(/[ąćęłńóśźż]/g, c => TR[c]).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+let ac = null;
+function chime(good) {
+  if (muted) return;
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    (good ? [660, 880, 1320] : [320, 230]).forEach((fq, i) => {
+      const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + i * 0.12;
+      o.type = good ? 'triangle' : 'sine'; o.frequency.value = fq;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.18, t + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+      o.connect(g).connect(ac.destination); o.start(t); o.stop(t + 0.32);
+    });
+  } catch (e) {}
+}
+
+/* ================= SCREENS ================= */
+function bar(back) {
+  const dots = S ? S.rounds.map((_, i) => `<i class="dot ${i < S.i ? 'done' : i === S.i ? 'now' : ''}"></i>`).join('') : '';
+  return `<header class="bar">
+    ${back ? `<button class="ib" data-act="go" data-to="${back}" aria-label="Wróć">${icon('back')}</button>` : ''}
+    <div class="dots">${dots}</div>
+    <button class="stars wash" data-act="album" aria-label="Zebrane łapki: ${stars}. Otwórz album naklejek">${pawIcon()} <span id="pc">${stars}</span></button>
+    <button class="ib" data-act="mute" aria-label="${muted ? 'Włącz dźwięk' : 'Wycisz'}" aria-pressed="${muted}">${icon(muted ? 'spkOff' : 'spk')}</button>
+    <button class="ib" data-act="settings" aria-label="Ustawienia dla rodzica">${icon('gear')}</button>
+  </header>`;
+}
+
+function setup() {
+  S = null;
+  draft = draft || { ...(profile || { name:'', sex:'', cat:'' }) };
+  const on = (k, v) => draft[k] === v ? 'on' : '';
+  app.innerHTML = `<section class="panel setup">
+    <h2>Cześć! Poznajmy się</h2>
+    <label for="nm">Jak masz na imię?</label>
+    <span class="namebox"><input id="nm" maxlength="20" autocomplete="off" placeholder="Wpisz swoje imię..." value="${esc(draft.name)}"></span>
+    <p class="lbl">Wybierz przyjaciela, który będzie ćwiczyć z tobą:</p>
+    <div class="cats ${draft.cat ? 'chosen' : ''}">
+      <button class="choice wash ${on('cat','f')}" data-act="pickCat" data-v="f" aria-pressed="${draft.cat==='f'}">${cat('', true, false)}<b class="cname">Luna</b><span class="pickmark"></span></button>
+      <button class="choice wash ${on('cat','m')}" data-act="pickCat" data-v="m" aria-pressed="${draft.cat==='m'}">${cat('', false, false)}<b class="cname">Lloyd</b><span class="pickmark"></span></button>
+    </div>
+    <button class="big wash ok" data-act="saveProfile" ${draft.name.trim() && draft.cat ? '' : 'disabled'}>Gotowe!</button>
+  </section>`;
+}
+
+function home() {
+  S = null;
+  if (!profile) return show(setup);
+  app.innerHTML = `${bar('')}<div class="hero">
+    <div class="doodles">${cat()}
+      <img class="dz" src="ui/sparkle.webp" alt="" style="left:-64px;top:6px;width:54px">
+      <img class="dz" src="ui/heart.webp" alt="" style="right:-58px;top:40px;width:42px">
+      <img class="dz" src="ui/star.webp" alt="" style="left:-40px;bottom:24px;width:34px">
+    </div>
+    <h1>Cześć, ${esc(profile.name)}!</h1>
+    <svg class="squig" viewBox="0 0 260 14" aria-hidden="true"><use href="#squig"/></svg>
+    <p class="lead">${catName()} już na ciebie czeka. Poćwiczymy razem?</p>
+    ${streakLine()}
+    <div class="startrow"><img class="curl" src="ui/curl.webp" alt=""><button class="big wash play" data-act="start">Zaczynamy!</button></div>
+    <div class="row" style="margin-top:8px"><button class="big wash alt" data-act="go" data-to="calendar">Kalendarz</button><button class="big wash" data-act="album">Naklejki</button></div>
+    <button class="link" data-act="editProfile">Zmień imię lub przyjaciela</button>
+  </div>
+  <p class="foot">Prototyp · część nagrań głosu: ElevenLabs (elevenlabs.io) · pozostałe: głos tego urządzenia (zmiana w ⚙)</p>`;
+  greetSoon();
+}
+/* greeting plays once when the app opens on the home screen.
+   Browsers block sound before the first tap, so then it waits for the first tap on the home screen. */
+let greeted = false;
+function greet() {
+  if (greeted || !profile || !app.querySelector('.hero')) return;
+  greeted = true;
+  say(`Cześć, ${profile.name}! Jestem ${catF() ? 'piesek Luna' : 'piesek Lloyd'}. Wybierz, co dziś ćwiczymy!`, 'hello');
+}
+function greetSoon() {
+  if (greeted) return;
+  if (!navigator.userActivation || navigator.userActivation.hasBeenActive) setTimeout(greet, 400);
+  else document.addEventListener('pointerdown', () => setTimeout(greet, 0), { once: true });
+}
+function streakLine() {
+  const n = streak(), done = todayPaws() >= ACTIVE, who = catName(), nx = nextGift();
+  const gift = nx ? `Za ${nx[0]} dni z rzędu: ${nx[2] === 'Król' || nx[2] === 'Królowa' ? 'tron' : nx[2].toLowerCase()} dla ${catF() ? 'Luny' : 'Lloyda'}!` : '';
+  if (n >= 2) return `<p class="streak">${n} dni z rzędu! ${gift}${done ? '' : ` <span class="hint">Poćwicz dziś (${ACTIVE} łapek), żeby ${who} nic nie ${catF() ? 'zgubiła' : 'zgubił'}.</span>`}</p>`;
+  if (n === 1) return `<p class="streak">Pierwszy dzień — ${who} ma obrożę! ${nx ? `Za ${nx[0]} dni z rzędu: ${nx[2].toLowerCase()}.` : ''}${done ? '' : ` <span class="hint">Poćwicz dziś (${ACTIVE} łapek).</span>`}</p>`;
+  return `<p class="streak">Poćwicz dziś (${ACTIVE} łapek), a ${who} dostanie obrożę!</p>`;
+}
+/* ---------- calendar: practice days + streak ---------- */
+let calM = null;
+function calendar() {
+  S = null;
+  const now = new Date(); calM = calM || new Date(now.getFullYear(), now.getMonth(), 1);
+  const y = calM.getFullYear(), m = calM.getMonth(), first = (new Date(y, m, 1).getDay() + 6) % 7, days = new Date(y, m + 1, 0).getDate();
+  const cells = [];
+  for (let i = 0; i < first; i++) cells.push('<span class="cd empty"></span>');
+  for (let d = 1; d <= days; d++) {
+    const k = dkey(new Date(y, m, d)), p = pawDay[k] || 0, on = activeOn(k), isT = k === dkey(now);
+    cells.push(`<span class="cd ${on ? 'on' : p ? 'some' : ''} ${isT ? 'today' : ''}" title="${p} łapek"><b>${d}</b>${on ? pawIcon() : ''}</span>`);
+  }
+  const n = streak(), cnt = Object.keys(pawDay).filter(k => k.startsWith(`${y}-${String(m + 1).padStart(2, '0')}`) && activeOn(k)).length;
+  app.innerHTML = `${bar('home')}<section class="panel">
+    <h2>Kalendarz ćwiczeń</h2>
+    <div class="calhead"><div class="dogcal">${cat()}</div></div>
+    <div class="calnav"><button class="ib" data-act="calm" data-d="-1" aria-label="Poprzedni miesiąc">${icon('back')}</button>
+      <b>${calM.toLocaleDateString('pl-PL', { month: 'long', year: 'numeric' })}</b>
+      <button class="ib fwd" data-act="calm" data-d="1" aria-label="Następny miesiąc">${icon('back')}</button></div>
+    <div class="cal">${['pn','wt','śr','cz','pt','so','nd'].map(d => `<span class="cw">${d}</span>`).join('')}${cells.join('')}</div>
+    <p class="hint center">${pawIcon()} dzień z ćwiczeniem</p>
+    <h3 class="sth">Nagrody ${catF() ? 'Luny' : 'Lloyda'}</h3>
+    <p class="hint center">Ćwicz codziennie (co najmniej ${ACTIVE} łapek), a ${catF() ? 'Luna' : 'Lloyd'} dostaje kolejną nagrodę. Po dniu bez ćwiczeń seria zaczyna się od nowa.</p>
+    <div class="album">${STREAK.map(([t, em, nm]) => has('s' + t) ? `<span class="stk wash"><span class="em">${P(em)}</span><b>${esc(nm)}</b></span>` : `<span class="stk lock"><span class="q">?</span><small>${t} dni z rzędu</small></span>`).join('')}</div>
+  </section>`;
+}
+
+function sounds() {
+  S = null; snd = null;
+  app.innerHTML = `${bar('home')}
+    <h1 class="sm">Którą głoskę ćwiczymy?</h1>
+    <div class="menu snd">${SOUNDS.map(s => `<button class="tile wash" data-act="sound" data-id="${s.id}" aria-label="Głoska ${esc(s.label)}, jak w słowie ${esc(s.ex)}">
+      <span class="L ${s.label.includes(' ') ? 'lg lg2' : s.label.length > 2 ? 'lg' : ''}">${esc(s.label)}</span>${s.sub ? `<span class="sub">${esc(s.sub)}</span>` : ''}</button>`).join('')}</div>`;
+}
+
+/* ---------- progress: repetitions per day + finished activities ---------- */
+let log = store.get('log', {});
+/* finished activities count for TODAY only: at midnight the ticks reset */
+let doneStore = store.get('done2', { day: '', m: {} });
+const doneM = () => { if (doneStore.day !== today()) { doneStore = { day: today(), m: {} }; store.set('done2', doneStore); } return doneStore.m; };
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+function addRep(n = 1) { const t = today(); log[t] = (log[t] || 0) + n; store.set('log', log); }
+let LV = null; // current level object
+const paw = on => `<svg viewBox="0 0 40 40" aria-hidden="true"><use href="#paw"/></svg>`;
+const dieFace = n => {
+  const P = { 1:[[20,20]], 2:[[12,12],[28,28]], 3:[[11,11],[20,20],[29,29]], 4:[[12,12],[28,12],[12,28],[28,28]], 5:[[11,11],[29,11],[20,20],[11,29],[29,29]], 6:[[12,10],[28,10],[12,20],[28,20],[12,30],[28,30]] }[n];
+  return `<svg class="die" viewBox="0 0 40 40" aria-hidden="true"><rect x="3" y="3" width="34" height="34" rx="8" fill="#fff" stroke="#2a2a2e" stroke-width="2.4" filter="url(#wob)"/>${P.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.4" fill="#2a2a2e"/>`).join('')}</svg>`;
+};
+
+function path() {
+  S = null; LV = null;
+  const s = snd, L = levels(s), n = log[today()] || 0;
+  app.innerHTML = `${bar('sounds')}
+    <h1 class="sm">${s.title ? esc(s.title) : `Głoska <span class="L ${s.label.length > 2 ? 'lg' : ''}">${esc(s.label)}</span>`}</h1>
+    <p class="pick-lv">Wybierz swój poziom</p>
+    <p class="today">Dziś: <b>${todayPaws()}</b> ${plPaw(todayPaws())} <span class="hint" style="white-space:nowrap">· cel: 50–100</span></p>
+    <ol class="path">${L.map((l, i) => {
+      const k = l.acts.filter(a => doneM()[`${s.id}:${l.id}:${a.id}`]).length;
+      return `<li><button class="step wash ${k === l.acts.length ? 'fin' : ''}" data-act="level" data-i="${i}">
+        <span class="num">${i + 1}</span>
+        <span class="st2"><b>${esc(l.title)}</b></span>
+        <span class="cnt">${k ? `${k}/${l.acts.length} ✓` : ''}</span></button></li>`;
+    }).join('')}</ol>`;
+}
+const ACT_PIC = { warm:'act:warm', find:'ph:act-find', pairs:'ph:act-pairs', pos:'ph:act-pos', rep:'act:rep', dice:'act:dice' };
+function level(i) {
+  S = null;
+  if (i !== undefined) LV = levels(snd)[i];
+  const n = levels(snd).findIndex(l => l.id === LV.id) + 1;
+  app.innerHTML = `${bar('path')}
+    <h1 class="sm"><span class="lvn">${n}</span> ${esc(LV.title)}</h1>
+    <p class="lvd">${esc(LV.desc)}</p>
+    <div class="menu acts">${LV.acts.map(a => { const fin = doneM()[`${snd.id}:${LV.id}:${a.id}`];
+      return `<button class="tile act wash ${fin ? 'fin' : ''}" data-act="play" data-id="${esc(a.id)}">
+      <span class="pic" aria-hidden="true">${P(a.id === 'prep' ? 'act:drum' : ACT_PIC[a.type] || '⭐')}</span>
+      <b>${esc(a.title)}</b><span class="ad">${esc(a.desc || '')}</span>${fin ? '<span class="donemark">✓</span>' : ''}</button>`; }).join('')}</div>`;
+}
+
+function play(id) {
+  const s = snd, A = LV.acts.find(a => a.id === id), avoid = s.avoid || [];
+  const pool = NEUTRAL.filter(n => !avoid.some(a => n[0].includes(a)));
+  let rounds;
+  // "Gdzie jest R?": the right picture always STARTS with the sound (like the spoken hint "jak na początku słowa ryba")
+  const pics = (s.words || []).filter(w => w[1]), starts = pics.filter(w => w[2] === 0); // picture tasks use words that have a picture
+  if (A.type === 'find') rounds = shuffle(starts.length >= 4 ? starts : pics).slice(0, 4).map(w => ({ opts: shuffle([[w[0], w[1], 1], ...shuffle(pool).slice(0, 3)]) }));
+  else if (A.type === 'pairs') rounds = shuffle(s.pairs).map(p => { const o = shuffle(p); return { opts: o, target: o[Math.floor(Math.random() * 2)][0] }; });
+  else if (A.type === 'pos') rounds = shuffle(pics).slice(0, 6).map(w => ({ item: w }));
+  else if (A.type === 'warm') rounds = fresh('warm:' + A.wk, A.items, 4).map(w => ({ item: w[0] === 'Figury na suficie' ? figure() : w, need: 10, got: 0 }));
+  else if (A.type === 'dice') rounds = [0, 1, 2, 3].map(() => ({ six: null, roll: null, need: 5, got: 0 }));
+  else rounds = (A.shuffle ? fresh(`${s.id}:${LV.id}:${A.id}`, A.items, A.take || 8) : A.items).map(w => ({ item: w, need: A.reps || 5, got: 0 }));
+  S = { id: A.type, act: A, rounds, i: 0, got: 0, tries: 0, locked: false, earned: 0, start: stars, own: owned(), used: new Set() };
+  show(round);
+}
+/* pick n items, preferring the ones NOT shown last time, so every session brings new words/sentences/exercises */
+function fresh(key, items, n) {
+  const last = store.get('last', {}), prev = new Set(last[key] || []);
+  const pick = [...shuffle(items.filter(x => !prev.has(x[0]))), ...shuffle(items.filter(x => prev.has(x[0])))].slice(0, n);
+  last[key] = pick.map(x => x[0]); store.set('last', last);
+  return shuffle(pick);
+}
+/* dice: six cards, the roll always lands on a word not used yet in this session */
+function diceCards(r) {
+  const items = S.act.items, un = shuffle(items.filter(x => !S.used.has(x[0]))), us = shuffle(items.filter(x => S.used.has(x[0])));
+  r.six = shuffle([...un, ...us].slice(0, 6));
+}
+function instrText() {
+  const s = snd, said = catF() ? 'powiedziała' : 'powiedział', r = S.rounds[S.i];
+  if (r.repeat) return 'Teraz powtórz to słowo 3 razy. Po każdym razie dotknij łapki.';
+  return {
+    find: `Dotknij obrazka, w którym słychać ${s.label}.`,
+    pairs: `Posłuchaj. Które słowo ${said} ${catName()}?`,
+    pos: `Gdzie słychać ${s.label}? Na początku, w środku czy na końcu?`,
+    rep: `Posłuchaj i powtórz ${r.need} razy. Po każdym razie dotknij łapki.`,
+    warm: 'Zrób ćwiczenie 10 razy. Liczymy łapkami!',
+    dice: 'Rzuć kostką i powtórz słowo 5 razy.'
+  }[S.id];
+}
+const pawsHTML = r => `<div class="pawrow"><img class="mow" src="ui/mow.webp" alt=""><div class="paws ${r.need > 5 ? 'many' : ''}" role="group" aria-label="Powtórzenia">${Array.from({ length: r.need }, (_, i) =>
+  `<button class="paw ${i < r.got ? 'on' : ''}" data-act="paw" aria-label="Powtórzenie ${i + 1}">${paw()}${i === r.got ? '<img class="hand" src="ui/hand.webp" alt="">' : ''}</button>`).join('')}</div></div>
+  <p class="hint center">${r.got} z ${r.need}</p>`;
+function round() {
+  const r = S.rounds[S.i];
+  S.tries = 0; S.locked = false;
+  let body = '';
+  if (r.repeat) {
+    const [w, em] = r.repeat;
+    body = `<div class="syl ${w.length > 9 ? 'long' : ''}"><small aria-hidden="true">${P(em)}</small>${esc(w)}</div>${pawsHTML(r)}`;
+  } else if (S.id === 'find' || S.id === 'pairs') {
+    const f = S.id === 'find';
+    body = `<div class="grid ${f ? '' : 'two'}">${r.opts.map(([w, em]) => `<div class="opt">
+      <button class="pick wash" data-act="pick" data-w="${esc(w)}" aria-label="${esc(w)}"><span class="em" aria-hidden="true">${P(em)}</span>${f ? `<span class="w">${esc(w)}</span>` : ''}</button>
+      ${f ? `<button class="hear2" data-act="hear" data-w="${esc(w)}" aria-label="Słuchaj: ${esc(w)}"></button>` : ''}</div>`).join('')}</div>`;
+  } else if (S.id === 'pos') {
+    const [w, em] = r.item;
+    body = `<div class="word"><div class="em" aria-hidden="true">${P(em)}</div><div class="w">${esc(w)}</div></div>
+      <div class="pos">${POS.map((p, k) => `<button class="pick wash" data-act="pos" data-k="${k}">
+        <span class="boxes">${[0,1,2].map(j => `<i class="${j === k ? 'on' : ''}"></i>`).join('')}</span><span>${p}</span></button>`).join('')}</div>`;
+  } else if (S.id === 'warm') {
+    const [t, d] = r.item;
+    body = `<div class="warm">${(EXPIC[t] || []).length ? `<div class="faces">${EXPIC[t].map(f => `<img src="ex/${f}.webp" alt="">`).join('')}</div>` : ''}<h2>${esc(t)}</h2><p>${esc(d)}</p></div>${pawsHTML(r)}`;
+  } else if (S.id === 'dice') {
+    if (!r.six) diceCards(r);
+    body = `<div class="dgrid">${r.six.map(([w, em], k) => `<div class="dcard wash ${r.roll === k ? 'on' : r.roll !== null ? 'off' : ''}">${dieFace(k + 1)}<span class="em" aria-hidden="true">${P(em)}</span><span class="w">${esc(w)}</span></div>`).join('')}</div>
+      ${r.roll === null ? `<div class="row"><button class="big wash play" data-act="roll">Rzuć kostką!</button><img class="hand side" src="ui/hand.webp" alt=""></div>`
+        : `<div class="syl long">${esc(r.six[r.roll][0])}</div>${pawsHTML(r)}`}`;
+  } else {
+    const [w, em] = r.item, long = w.length > 9 || ['phr', 'sen'].includes(S.act.id); // phrases & sentences always in the frame
+    const face = S.act.id === 'prep' ? `<small aria-hidden="true"><img class="ipic" src="ex/${/^t/.test(w) || /^b/.test(w) ? 'stukanie' : 'wibracja'}.webp" alt=""></small>` : '';
+    body = `<div class="syl ${long ? 'long' : ''}">${face}${em ? `<small aria-hidden="true">${P(em)}</small>` : ''}${esc(w)}</div>${pawsHTML(r)}`;
+  }
+  app.innerHTML = `${bar('level')}<section class="panel"><div class="instr">${cat()}<p>${esc(instrText())}</p>
+    <button class="replay2" data-act="replay" aria-label="Słuchaj jeszcze raz"></button></div>${body}</section>`;
+  if (!(S.id === 'dice' && r.roll === null && S.i > 0)) prompt();
+}
+async function prompt() {
+  const r = S.rounds[S.i], same = () => S && S.rounds[S.i] === r, s = snd;
+  if (r.repeat) { await say('Teraz powtórz.', 'repeat-now'); if (same()) return say(r.repeat[0], 'w-' + r.repeat[0]); return; }
+  if (S.id === 'find') {
+    const full = `Dotknij obrazka, w którym słychać ten sam dźwięk, co na początku słowa ${s.ex}.`, sx = catF() ? 'f' : 'm';
+    // reuse: one shared recording of the sentence + the word's own recording, if there is no full recording
+    if (!AUDIO.has(`find-${s.id}-${sx}`) && AUDIO.has(`find-start-${sx}`) && AUDIO.has(`w-${slug(s.ex)}-${sx}`)) {
+      await say('Dotknij obrazka, w którym słychać ten sam dźwięk, co na początku słowa', 'find-start'); if (same()) return say(s.ex, 'w-' + s.ex); return;
+    }
+    return say(full, 'find-' + s.id);
+  }
+  if (S.id === 'pairs') { await say('Posłuchaj.', 'listen'); if (same()) return say(r.target, 'w-' + r.target); return; }
+  if (S.id === 'pos') { await say(r.item[0], 'w-' + r.item[0]); if (same()) return say('Gdzie ukryła się ta głoska? Na początku, w środku, czy na końcu?', 'pos'); return; }
+  if (S.id === 'warm') return say(`${r.item[0]}. ${r.item[1]}`, 'warm-' + slug(r.item[0]));
+  if (S.id === 'dice') { if (r.roll === null) return say('Rzuć kostką!', 'dice'); const w = r.six[r.roll][0]; return say(w, 'w-' + w); }
+  if (S.i === 0 && r.got === 0) { await say('Posłuchaj i powtórz głośno.', 'rep'); if (!same()) return; }
+  return say(r.item[0], 'w-' + r.item[0]);
+}
+function toast(good) {
+  const pn = app.querySelector('.panel'); if (!pn) return;
+  const t = document.createElement('div'); t.className = 'toast ' + (good ? 'good' : 'bad');
+  t.innerHTML = good ? '<img src="ui/star.webp" alt=""><span>DOBRZE!</span><img src="ui/star.webp" alt="">' : '<span>SPRÓBUJ PONOWNIE</span>';
+  pn.appendChild(t); setTimeout(() => t.remove(), 1400);
+}
+async function answer(el, correct) {
+  if (S.locked) return;
+  toast(correct);
+  if (correct) {
+    const ses = S, r = S.rounds[S.i];
+    S.locked = true; el.classList.add('ok', 'pop'); chime(true);
+    if (S.tries === 0) { S.got++; earn(1); }
+    await new Promise(res => setTimeout(res, 300));
+    const pi = Math.floor(Math.random() * PRAISE.length);
+    await say(`${PRAISE[pi]}!`, 'praise-' + pi);
+    // listening tasks end with saying the word out loud
+    let word = null;
+    if (S.id === 'find') word = r.opts.find(o => o[2]);
+    else if (S.id === 'pairs') word = r.opts.find(o => o[0] === r.target);
+    else if (S.id === 'pos') word = r.item;
+    if (word) { setTimeout(() => { if (S === ses) { r.repeat = [word[0], word[1]]; r.need = 3; r.got = 0; S.locked = false; round(); } }, 350); return; }
+    setTimeout(() => { if (S === ses) next(); }, 450);
+  } else {
+    S.tries++; el.classList.remove('no'); void el.offsetWidth; el.classList.add('no'); chime(false);
+    say('Spróbuj jeszcze raz.', 'retry');
+  }
+}
+async function pawTap() {
+  const r = S.rounds[S.i];
+  if (S.locked || r.got >= r.need || (S.id === 'dice' && r.roll === null)) return;
+  r.got++; earn(1); if (S.id !== 'warm') addRep();
+  const btns = app.querySelectorAll('.paw'); btns[r.got - 1].classList.add('on', 'pop');
+  const hd = app.querySelector('.paw .hand'); if (hd) { if (btns[r.got]) btns[r.got].appendChild(hd); else hd.remove(); }
+  const h = app.querySelector('.pawrow + .hint'); if (h) h.textContent = `${r.got} z ${r.need}`;
+  if (r.got < r.need) return;
+  const ses = S;
+  S.locked = true; if (!r.repeat) S.got++; chime(true);
+  const pi = Math.floor(Math.random() * PRAISE.length);
+  await say(`${PRAISE[pi]}!`, 'praise-' + pi);
+  setTimeout(() => { if (S === ses) next(); }, 500);
+}
+function roll() {
+  const r = S.rounds[S.i]; if (r.roll !== null) return;
+  const cards = app.querySelectorAll('.dcard'); let k = 0, n = 0;
+  const free = r.six.map((x, i) => i).filter(i => !S.used.has(r.six[i][0]));
+  const final = free.length ? free[Math.floor(Math.random() * free.length)] : Math.floor(Math.random() * r.six.length);
+  S.used.add(r.six[final][0]);
+  const spin = setInterval(() => {
+    cards.forEach(c => c.classList.remove('on')); cards[k].classList.add('on'); k = (k + 1) % cards.length;
+    if (++n > 9 && (k + cards.length - 1) % cards.length === final) { clearInterval(spin); if (S && S.rounds[S.i] === r) { r.roll = final; round(); } }
+  }, 110);
+}
+function next() { if (!S) return; S.i++; S.i < S.rounds.length ? show(round) : show(end); }
+function end() {
+  const n = S.rounds.length, pct = S.got / n, big = pct === 1 ? 3 : pct >= .5 ? 2 : 1, id = S.act.id;
+  doneM()[`${snd.id}:${LV.id}:${id}`] = 1; store.set('done2', doneStore);
+  const reps = log[today()] || 0;
+  const one = award(), fresh = one ? [one] : [], more = waiting().length, nx = nextSticker(), nd = daily().find(x => x[0] > todayPaws());
+  if (fresh.length) setTimeout(() => chime(true), 700);
+  app.innerHTML = `${bar('level')}<section class="panel end"><div class="doodles endpic"><img class="dz" src="ui/burst.webp" alt="" style="left:-90px;top:0;width:84px"><img class="dz" src="ui/sparkle.webp" alt="" style="right:-70px;top:10px;width:58px"><img class="dz" src="ui/star.webp" alt="" style="right:-50px;bottom:0;width:40px">${cat()}</div>
+    <h2>${pct === 1 ? `Wspaniale, ${esc(profile.name)}!` : `Brawo, ${esc(profile.name)}!`}</h2>
+    <p class="earned">${pawIcon()} <b>+${S.earned}</b> ${S.earned === 1 ? 'łapka' : (S.earned % 10 >= 2 && S.earned % 10 <= 4 && (S.earned % 100 < 12 || S.earned % 100 > 14)) ? 'łapki' : 'łapek'}</p>
+    ${fresh.length ? `<div class="newst"><p>Nowa naklejka w albumie!</p>${fresh.map(x => `<span class="stk wash pop"><span class="em">${P(x[1])}</span><b>${esc(x[2])}</b></span>`).join('')}${more ? `<p class="hint">Następna naklejka czeka na ciebie po kolejnym ćwiczeniu!</p>` : ''}</div>`
+      : nd ? `<p class="hint">Do naklejki dnia „${esc(nd[2])}” brakuje ${nd[0] - todayPaws()} łapek.</p>` : nx ? `<p class="hint">Do naklejki „${esc(nx[2])}” brakuje ${nx[0] - stars} łapek.</p>` : ''}
+    <p class="hint">Dziś razem: <b>${todayPaws()}</b> ${plPaw(todayPaws())}</p>
+    <div class="row"><button class="big wash play" data-act="play" data-id="${esc(id)}">Jeszcze raz</button>
+    <button class="big wash next" data-act="go" data-to="level">Dalej</button></div></section>`;
+  pct === 1 ? say('Wspaniale! Wszystko za pierwszym razem!', 'end-perfect') : say('Brawo! Dobra robota!', 'end-good');
+}
+
+function album() {
+  const meter = (have, list, unit, pre) => {
+    const nx = list.find(x => !has(pre + x[0])), prev = [...list].reverse().find(x => has(pre + x[0])), from = prev ? prev[0] : 0;
+    if (!nx) return '<p class="hint center">Wszystkie zebrane!</p>';
+    const pc = Math.min(100, Math.max(3, Math.round((have - from) / (nx[0] - from) * 100)));
+    return `<div class="meter" aria-label="Postęp do następnej naklejki"><i style="width:${pc}%"></i></div>
+      <p class="hint center">${have >= nx[0] ? `Naklejka „${esc(nx[2])}” czeka. Zrób kolejne ćwiczenie, żeby ją dostać!` : `Do naklejki „${esc(nx[2])}” brakuje ${nx[0] - have} ${unit}.`}</p>`;
+  };
+  const grid = (list, pre, lock) => `<div class="album">${list.map(([t, em, nm]) => has(pre + t)
+      ? `<span class="stk wash"><span class="em">${P(em)}</span><b>${esc(nm)}</b></span>`
+      : `<span class="stk lock"><span class="q">?</span><small>${lock(t)}</small></span>`).join('')}</div>`;
+  const tp = todayPaws(), n = streak(), D = daily(), dog = catF() ? 'Luny' : 'Lloyda';
+  app.innerHTML = `${bar('prev')}<section class="panel">
+    <h2>Album naklejek</h2>
+    <div class="kind"><h3 class="sth">1. Naklejki dnia <span class="hint">dziś: ${tp} łapek</span></h3>
+    <p class="kd">Za łapki zebrane <b>dzisiaj</b>. Jutro zbierasz je jeszcze raz.</p>
+    ${meter(tp, D, 'łapek', 'd')}
+    ${grid(D, 'd', t => `${t} łapek`)}</div>
+    <div class="kind"><h3 class="sth">2. Nagrody ${dog} <span class="hint">${n ? `${n} ${n === 1 ? 'dzień' : 'dni'} z rzędu` : 'zacznij serię dziś'}</span></h3>
+    <p class="kd">Ćwicz <b>codziennie</b> (co najmniej ${ACTIVE} łapek), a ${catName()} dostaje kolejną nagrodę i ją nosi. Po dniu bez ćwiczeń seria zaczyna się od nowa.</p>
+    ${grid(STREAK, 's', t => `${t} dni z rzędu`)}
+    <div class="row" style="margin-top:14px"><button class="big wash alt" data-act="go" data-to="calendar">Kalendarz</button></div></div>
+    <div class="kind"><h3 class="sth">3. Wielka kolekcja <span class="hint">razem: ${stars} łapek</span></h3>
+    <p class="kd">Za <b>wszystkie</b> łapki od początku. Te naklejki zostają na zawsze.</p>
+    ${meter(stars, STICKERS, 'łapek', 'a')}
+    ${grid(STICKERS, 'a', t => `${t} łapek`)}</div>
+  </section>`;
+}
+function settings() {
+  const best = pickVoice();
+  const list = [...plVoices].sort((a, b) => score(b, catF()) - score(a, catF()));
+  app.innerHTML = `${bar('prev')}<section class="panel set">
+    <h3>Głos ${catF() ? 'Luny' : 'Lloyda'}</h3>
+    ${hasTTS && list.length ? `<select id="voice" aria-label="Wybierz głos">
+      <option value="">Automatycznie — najbardziej naturalny</option>
+      ${list.map(v => `<option value="${esc(v.name)}" ${(catF() ? opts.voiceF : opts.voiceM) === v.name ? 'selected' : ''}>${esc(v.name)}${isMale(v) ? ' (męski)' : ''}</option>`).join('')}
+    </select>
+    <p class="hint">Teraz mówi: <span class="vname">${esc(best ? best.name : '—')}</span></p>
+    ${!catF() && !plVoices.some(isMale) ? `<p class="hint">Na tym urządzeniu nie ma męskiego polskiego głosu, więc Lloyd mówi obniżonym tonem. Najlepszy męski głos: przeglądarka Microsoft Edge → „Marek Online (Natural)”.</p>` : ''}`
+    : `<p class="hint">Na tym urządzeniu nie ma polskiego głosu. Zainstaluj go w ustawieniach systemu (wskazówki niżej).</p>`}
+    <h3>Tempo mowy</h3>
+    <input id="rate" type="range" min="0.6" max="1.2" step="0.05" value="${opts.rate}" aria-label="Tempo mowy">
+    <div class="row" style="justify-content:flex-start;margin-top:10px"><button class="big wash alt" data-act="testVoice">Posłuchaj ▶</button></div>
+    <h3>Jak dostać ładniejszy głos?</h3>
+    <ul>
+      <li><b>Komputer:</b> otwórz aplikację w <b>Microsoft Edge</b> — głosy „Zofia Online (Natural)” i „Marek Online (Natural)” brzmią najbardziej naturalnie.</li>
+      <li><b>Chrome:</b> wybierz „Google polski”.</li>
+      <li><b>iPhone / iPad:</b> Ustawienia → Dostępność → Treść mówiona → Głosy → Polski → pobierz głos w wersji rozszerzonej / premium.</li>
+      <li><b>Android:</b> Ustawienia → Zamiana tekstu na mowę → Google → zainstaluj polski głos wysokiej jakości.</li>
+    </ul>
+    <h3>Dziennik ćwiczeń</h3>
+    <p class="hint" style="margin-top:0">Powtórzenia dziennie z ostatnich 14 dni. Pokaż logopedzie na zajęciach.</p>
+    <div class="logl">${(() => { const out = [], mx = Math.max(10, ...Object.values(log)); for (let k = 13; k >= 0; k--) { const d = new Date(); d.setDate(d.getDate() - k); const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, v = log[key] || 0; out.push(`<div class="lrow"><span>${d.toLocaleDateString('pl-PL', { weekday: 'short', day: 'numeric', month: 'numeric' })}</span><i style="width:${v / mx * 100}%"></i><b>${v}</b></div>`); } return out.join(''); })()}</div>
+    <h3>Profil</h3>
+    <button class="big wash alt" data-act="editProfile">Zmień imię i przyjaciela</button>
+  </section>`;
+}
+
+
+/* ================= EVENTS ================= */
+const routes = { home, sounds, path, level, setup, settings, album, calendar, prev: () => (prevHere || home)() };
+app.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
+  const a = b.dataset.act;
+  if (a === 'go') { stopAll(); const to = b.dataset.to; if (to === 'calendar') calM = null; if (to === 'prev') { here = prevHere || home; here(); } else show(routes[to] || home); }
+  else if (a === 'start') { stopAll(); show(sounds); }
+  else if (a === 'sound') { snd = SOUNDS.find(s => s.id === b.dataset.id); say('Wybierz swój poziom!', 'choose-level'); show(path); }
+  else if (a === 'level') { stopAll(); show(level, +b.dataset.i); }
+  else if (a === 'paw') pawTap();
+  else if (a === 'album') { stopAll(); if (!app.querySelector('.album')) prevHere = here; show(album); }
+  else if (a === 'roll') roll();
+  else if (a === 'calm') { calM = new Date(calM.getFullYear(), calM.getMonth() + +b.dataset.d, 1); calendar(); }
+  else if (a === 'play') play(b.dataset.id);
+  else if (a === 'pickCat') {
+    draft.cat = b.dataset.v;
+    if (a === 'pickCat') say(b.dataset.v === 'f' ? 'Hau, hau! Jestem Luna!' : 'Hau, hau! Jestem Lloyd!', 'woof', b.dataset.v === 'f');
+    setup(); const i = document.getElementById('nm'); if (i && !draft.name) i.focus();
+  }
+  else if (a === 'saveProfile') { profile = { name: draft.name.trim(), cat: draft.cat }; store.set('profile', profile); draft = null; show(home); }
+  else if (a === 'editProfile') { stopAll(); draft = null; show(setup); }
+  else if (a === 'settings') {
+    stopAll();
+    if (!app.querySelector('.set')) prevHere = here;
+    show(settings);
+  }
+  else if (a === 'testVoice') say(`Cześć${profile ? ', ' + profile.name : ''}! Tak brzmi mój głos. Szalik, czapka, żaba, ryba.`);
+  else if (a === 'mute') {
+    muted = !muted; store.set('muted', muted); if (muted) stopAll();
+    b.innerHTML = icon(muted ? 'spkOff' : 'spk'); b.setAttribute('aria-pressed', muted); b.setAttribute('aria-label', muted ? 'Włącz dźwięk' : 'Wycisz');
+  }
+  else if (a === 'replay') prompt();
+  else if (a === 'hear') say(b.dataset.w, 'w-' + b.dataset.w);
+  else if (a === 'pick') {
+    const r = S.rounds[S.i];
+    answer(b, S.id === 'find' ? !!(r.opts.find(o => o[0] === b.dataset.w) || [])[2] : b.dataset.w === r.target);
+  }
+  else if (a === 'pos') answer(b, +b.dataset.k === S.rounds[S.i].item[2]);
+  else if (a === 'said') answer(b, true);
+});
+app.addEventListener('input', e => {
+  if (e.target.id === 'nm') {
+    draft.name = e.target.value;
+    const btn = app.querySelector('[data-act=saveProfile]');
+    if (btn) btn.disabled = !(draft.name.trim() && draft.cat);
+  }
+  if (e.target.id === 'rate') { opts.rate = +e.target.value; store.set('opts', opts); }
+});
+app.addEventListener('change', e => {
+  if (e.target.id === 'voice') { opts[catF() ? 'voiceF' : 'voiceM'] = e.target.value; store.set('opts', opts); settings(); say('Tak brzmi ten głos.'); }
+});
+show(home);
+}
+</script>
+</body>
+</html>
