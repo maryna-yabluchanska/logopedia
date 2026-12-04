@@ -446,6 +446,7 @@ body.boy .meter i{background:linear-gradient(90deg,#b7d8f2,#7fb2e0)}
 .setup .namebox input{display:block;width:100%;height:84px;min-height:0;margin:0;padding:0 32px 0 78px;border:8px solid transparent!important;border-radius:999px;background:rgba(247,190,60,0) padding-box;mix-blend-mode:multiply;transition:background-color .35s ease;font:700 30px/1 "Kalam",cursive;outline:none}
 .setup input::placeholder{color:#aaa49b;font-weight:400}
 @media(max-width:600px){.setup .namebox input{height:70px;font-size:26px;padding-left:66px}}
+.duo{display:inline-flex;align-items:center;justify-content:center;gap:.12em}
 </style>
 </head>
 <body>
@@ -673,6 +674,46 @@ SOUNDS.forEach(s => {
   [...s.phrases, ...s.sentences].forEach(x => { if (!x[1]) x[1] = phpic(x[0]); });
   const m = MORE_PH[s.id]; if (m) { m.phrases.forEach(x => s.phrases.push([x, phpic(x)])); m.sentences.forEach(x => s.sentences.push([x, phpic(x)])); }
 });
+/* ===== SHARED WORD BANK: a word is reused in every exercise whose requirements it meets ===== */
+const BANK = new Map();
+SOUNDS.forEach(s => [...(s.words || []), ...Object.values(s.clusters || {}).flatMap(c => c.words)].forEach(w => { const k = w[0].toLowerCase(); if (!BANK.has(k) || (!BANK.get(k)[1] && w[1])) BANK.set(k, [w[0], w[1]]); }));
+const OTHER_SIB = /ś|ź|ć|dź|[szc]i/;
+/* has = the sound as spelled; mix = confusable sounds that keep a NEW word out of this sound's lists */
+const RULES = {
+  r:  { has: /r(?!z)/g },
+  l:  { has: /l/g, mix: /ł/ },
+  s:  { has: /s(?![zi])/g, mix: /sz|cz|ż|rz|ś|ź|ć|dź|[zc]i/ },
+  sz: { has: /sz(?!cz)/g, mix: new RegExp('s(?!z)|(?<![scr])z|c(?!z)|' + OTHER_SIB.source) },
+  cz: { has: /cz/g, mix: new RegExp('s(?!z)|(?<![scrd])z|c(?![zh])|dz|' + OTHER_SIB.source) },
+  zh: { has: /ż|(?<![ptkh])rz(?!$)/g, mix: new RegExp('s|c(?!h)|(?<!r)z|ż$|' + OTHER_SIB.source) }
+};
+const hits = (w, id) => [...w.toLowerCase().matchAll(RULES[id].has)];
+const position = (w, id) => { const m = hits(w, id)[0]; return m.index === 0 ? 0 : m.index + m[0].length === w.length ? 2 : 1; };
+SOUNDS.forEach(s => {
+  if (s.clustersOnly) {
+    Object.entries(s.clusters).forEach(([k, c]) => BANK.forEach(([w, em]) => { if (w.toLowerCase().includes(k.toLowerCase()) && !c.words.some(x => x[0].toLowerCase() === w.toLowerCase())) c.words.push([w, em]); }));
+    return;
+  }
+  const seen = new Set();
+  s.words = s.words.filter(w => !seen.has(w[0].toLowerCase()) && seen.add(w[0].toLowerCase()));
+  BANK.forEach(([w, em]) => { const r = RULES[s.id], l = w.toLowerCase(); if (!seen.has(l) && hits(l, s.id).length && !(r.mix && r.mix.test(l))) { seen.add(l); s.words.push([w, em, position(w, s.id)]); } });
+});
+/* "Uważne ucho": pairs of similar words; pictures come from the word bank */
+const EAR_PAIRS = {
+  r:  'rama-lama kura-kula góra-kura bóbr-żubr trawa-tratwa kran-krab balon-baran kropla-kropka groch-grosz kret-krem ryba-szyba rogal-rogacz brama-broda korale-koala doktor-aktor kaptur-kaktus krowa-sowa gruszka-puszka rura-żuraw kolor-kalosz motor-motyl',
+  s:  'kasa-kasza kos-kosz miska-myszka las-pas osa-kosa maska-miska lis-list włos-głos nos-sos sok-smok piasek-pasek sanki-sanie sosna-sarna kokos-kosmos las-atlas nosek-lisek kask-kaczka kompas-kopacz sowa-krowa masło-wiosło daszek-pasek basen-balon syrena-sarna ser-serce',
+  sz: 'myszka-miska kosz-kos kasza-kasa puszka-poduszka deszcz-kleszcz płaszcz-płacz tusz-mysz kleszcz-leszcz szyba-ryba szynka-szyszka szelki-żelki szyja-szyba kasza-kasztan koszyk-nożyk daszek-ptaszek gruszka-puszka kalosz-balon koszula-kula wieszak-wieża kaszel-kabel grosz-groch pluszak-plusz łyżka-szynka',
+  cz: 'kaczka-kaszka czar-car płacz-płaszcz mecz-miecz beczka-paczka czoło-czołg czapka-czapla gracz-grosz kaczka-ważka teczka-tęcza boczek-skoczek czoło-czółno kopacz-oracz kołacz-rogacz kubeczek-kubraczek pączek-boczek rączka-trąbka czubek-żurek czosnek-nosek kurczak-kura czajka-lalka czas-las',
+  zh: 'żurek-żuraw łyżka-łyżwy jeżyk-jeżyny nożyk-nożyczki żagiel-węgiel żółw-żołądź rzepa-rzęsy róża-rura rzeka-rzepa żelki-szelki żeton-melon żarówka-żaglówka żuk-żurek leżak-lizak ważka-lalka wieża-wieszak morze-korzeń kożuch-orzech bażant-baran jeżyk-leżak żagiel-bajgiel nożyk-koszyk żuraw-rura rzeka-beczka plaża-polana',
+  l:  'lama-rama kula-kura balon-baran lis-list las-pas lina-malina lato-auto lalka-lampa lilia-lina kabel-mebel kafel-kabel fotel-hotel model-motyl kolano-polana korale-koala lizak-leżak lupa-lampa balon-melon medal-mebel pudel-pędzel las-atlas koszula-kula tulipan-pelikan'
+};
+const PAIR_ROUNDS = 10;
+const EXTRA_PICS = { lama:'🦙', rama:'🖼️', kula:'🔮', kura:'🐔', kasa:'💰', kasza:'🍚', kaszka:'pic:kaszka', kos:'pic:kos', car:'pic:car', czar:'🪄', miska:'🥣', myszka:'🐭', auto:'🚗' };
+const wordEntry = w => { const e = EXTRA_PICS[w] || (BANK.get(w) || [])[1]; return e ? [w, e] : null; };
+SOUNDS.forEach(s => { if (EAR_PAIRS[s.id]) s.pairs = EAR_PAIRS[s.id].split(' ').map(x => x.split('-').map(wordEntry)).filter(p => p[0] && p[1]); });
+/* phrases "X i Y" shown as both things together */
+const DUO = { 'robot i rakieta':['🤖','🚀'], 'sałata i ser':['🥬','🧀'], 'kokos i ananas':['🥥','🍍'], 'lis i lew':['🦊','🦁'] };
+SOUNDS.forEach(s => s.phrases.forEach(x => { if (DUO[x[0]]) x[1] = 'duo:' + DUO[x[0]].join('|'); }));
 /* own scene pictures that replace the earlier generic ones */
 const OVR = {"marchewka dla barana": "ph:marchewka-dla-barana", "rogaty baran": "ph:rogaty-baran", "ruda kura": "ph:ruda-kura", "robot": "ph:robot", "Rak ma duże szczypce.": "ph:rak-ma-duze-szczypce", "Ola rysuje rakietę.": "ph:ola-rysuje-rakiete", "Rano Romek je racuchy.": "ph:rano-romek-je-racuchy", "Robot ma radio.": "ph:robot-ma-radio", "Robert lubi marchewkę.": "ph:robert-lubi-marchewke", "Korona leży na komodzie.": "ph:korona-lezy-na-komodzie", "Baran je marchewkę.": "ph:baran-je-marchewke", "Kura ma pióra.": "ph:kura-ma-piora", "Mama kupiła ser i pomidory.": "ph:mama-kupila-ser-i-pomidory", "Marek ma czerwony motor.": "ph:marek-ma-czerwony-motor", "Dinozaur ma ogon.": "ph:dinozaur-ma-ogon", "Rekin ma duże zęby.": "ph:rekin-ma-duze-zeby", "Renifer ma rogi.": "ph:renifer-ma-rogi", "Wiewiórka je orzechy.": "ph:wiewiorka-je-orzechy", "tygrysek": "ph:tygrysek", "mokry bóbr": "ph:mokry-bobr", "Do Grecji jechałam prędkim mikrobusem.": "ph:do-grecji-jechalam-predkim-mikrobusem", "szampon dla myszy": "ph:szampon-dla-myszy", "Szymek gra w szachy.": "ph:szymek-gra-w-szachy", "Myszka ma szczoteczkę.": "ph:myszka-ma-szczoteczke", "Basia myje szybę.": "ph:basia-myje-szybe", "Pluszak śpi na poduszce.": "ph:pluszak-spi-na-poduszce", "Kalosze stoją w koszu.": "ph:kalosze-stoja-w-koszu", "Sowa lata nocą.": "ph:sowa-lata-noca", "Pies ma nos.": "ph:pies-ma-nos", "Czajnik stoi na kuchence.": "ph:czajnik-stoi-na-kuchence", "Kuba je czereśnie.": "ph:kuba-je-czeresnie", "Ola dostała paczkę.": "ph:ola-dostala-paczke", "Tata ma klucz.": "ph:tata-ma-klucz", "Kuba ma miecz.": "ph:kuba-ma-miecz", "Jeżyk śpi pod liściem.": "ph:jezyk-spi-pod-lisciem", "Żaba skacze do wody.": "ph:zaba-skacze-do-wody", "Samolot leci nad lasem.": "ph:samolot-leci-nad-lasem", "Ala ma sanki.": "ph:ala-ma-sanki", "Masło jest na stole.": "ph:maslo-jest-na-stole", "Kosmonauta leci w kosmos.": "ph:kosmonauta-leci-w-kosmos"};
 (function ovr(o) {
@@ -682,7 +723,20 @@ const OVR = {"marchewka dla barana": "ph:marchewka-dla-barana", "rogaty baran": 
 })([SOUNDS, NEUTRAL]);
 const EXPIC = {"Kubeczek": ["kubeczek"], "Malowanie sufitu": ["malowanie-sufitu"], "Ryjek i uśmiech": ["ryjek", "usmiech"], "Konik": ["konik"], "Liczenie ząbków": ["liczenie-zabkow"], "Płotek": ["plotek"], "Język śpi na dole": ["jezyk-spi"], "Wąska wstążka": ["wstazka"], "Wiaterek": ["wiaterek"], "Trampolina": ["trampolina"], "Młoteczek": ["mloteczek"], "Przysysanie": ["przysysanie"], "Kółka na suficie": ["kolka"], "Kwadraty na suficie": ["kwadraty"], "Trójkąty na suficie": ["trojkaty"], "Pchamy płotek": ["pchamy-plotek"], "Biedronka": ["biedronka"], "Parskanie": ["parskanie"], "Język do noska": ["do-noska"], "Lizanie wargi": ["lizanie-wargi"], "Szybkie la-la": ["la-la"]};
 const POS = ['na początku','w środku','na końcu'];
-const PRAISE = ['Brawo','Świetnie','Super','Doskonale','Ekstra'];
+/* the first five have recordings (audio/praise-0…4); add a file and its key to AUDIO to voice the others */
+const PRAISE = ['Brawo','Świetnie','Super','Doskonale','Ekstra','Pięknie','Fantastycznie','Wspaniała robota','Tak trzymaj','Rewelacja','Mistrzostwo','Ale super','Znakomicie','Hau, hau, brawo'];
+const CHEERS = ['Brawo','Świetna robota','Ale ci poszło','Super wysiłek','Jesteś super','Piękne ćwiczenie','Tak trzymaj','Fantastycznie'];
+let lastPraise = -1, lastCheer = '';
+/* a new praise each time on screen; the voice uses its recording, or another recorded praise (never the same twice in a row) */
+function praise() {
+  const has = i => AUDIO.has(`praise-${i}-${catF() ? 'f' : 'm'}`);
+  let pool = PRAISE.map((_, i) => i).filter(i => i !== lastPraise && has(i));
+  if (!pool.length) pool = PRAISE.map((_, i) => i).filter(i => i !== lastPraise);
+  lastPraise = pool[Math.floor(Math.random() * pool.length)];
+  return { say: () => say(`${PRAISE[lastPraise]}!`, 'praise-' + lastPraise) };
+}
+const praiseText = () => PRAISE[Math.floor(Math.random() * PRAISE.length)];
+const cheer = () => (lastCheer = shuffle(CHEERS.filter(c => c !== lastCheer))[0]);
 
 /* Build the level path for one sound */
 function levels(s) {
@@ -745,7 +799,7 @@ fetch('packs/index.json').then(r => { if (!r.ok) throw 0; return r.json(); })
   .then(list => list.forEach(n => fetch('packs/' + n).then(r => r.json()).then(m => { Object.assign(PACK, m); fillImgs(); })))
   .catch(() => { LOOSE = true; fillImgs(); });
 const PICS = Object.fromEntries([...Object.entries(PIC_FILES).map(([e, f]) => [e, `pic/${f}.webp`]), ...Object.entries(EX_FILES).map(([e, f]) => [e, `ex/${f}.webp`])]);
-const P = em => !em ? '' : em.startsWith('st:') ? img(`st/${catF() ? 'luna' : 'lloyd'}-${em.slice(3)}.webp`, 'ipic sc st') : em.startsWith('ph:') ? img(`ph/${em.slice(3)}.webp`, 'ipic sc') : PICS[em] ? img(PICS[em], 'ipic') : `<i class="emo">${em}</i>`;
+const P = em => !em ? '' : em.startsWith('duo:') ? `<span class="duo">${em.slice(4).split('|').map(P).join('')}</span>` : em.startsWith('st:') ? img(`st/${catF() ? 'luna' : 'lloyd'}-${em.slice(3)}.webp`, 'ipic sc st') : em.startsWith('ph:') ? img(`ph/${em.slice(3)}.webp`, 'ipic sc') : PICS[em] ? img(PICS[em], 'ipic') : `<i class="emo">${em}</i>`;
 /* syllables are spoken as SOUNDS: the synthesizer must not spell "y" as the letter "igrek" */
 const SYL = new Set(SOUNDS.flatMap(s => [...(s.prep || []), ...Object.values(s.syl || {}).flat(), ...Object.values(s.clusters || {}).flatMap(c => c.syl)]));
 const ttsText = t => SYL.has(t) ? t.replace(/y+/g, 'yy').replace(/-/g, ' ') + '.' : t;
@@ -783,24 +837,39 @@ const goBack = () => { const h = backStack.pop(); if (!h) return show(home); her
    - STREAK: days in a row with practice (a day counts from 10 paws) */
 /* big collection: first sticker at 200 paws, then every 200 */
 const STICKERS = [['🐟','Rybka'],['🧶','Kłębek'],['🥛','Mleczko'],['🐭','Myszka'],['🍭','Lizak'],['🧁','Babeczka'],['🧸','Miś'],['🚀','Rakieta'],['🏅','Medal'],['🏆','Puchar'],['🌟','Gwiazdka'],['ph:tygrys-w-ogrodzie','Tygrysek']].map((x, i) => [(i + 1) * 200, ...x]);
-/* DAILY stickers scale with the child's own usual day: the 5th sticker = an average day
-   (average of the last 14 practice days, today not counted; 100 paws until there are 3 such days) */
-const DAILY_PICS = [['🎈','Balonik'],['🐞','Biedronka'],['🦋','Motylek'],['🐸','Żabka'],['🌈','Tęcza'],['🍦','Lody'],['🍩','Pączek'],['🐧','Pingwin']];
-const DAILY_X = [.2, .4, .6, .8, 1, 1.25, 1.5, 2];
-function avgDay() {
-  const t = dkey(new Date());
-  const days = Object.keys(pawDay).filter(k => k !== t && (pawDay[k] || 0) >= ACTIVE).sort().slice(-14);
-  if (days.length < 3) return 100;
-  return Math.min(300, Math.max(40, days.reduce((a, k) => a + pawDay[k], 0) / days.length));
+/* DAILY stickers: all exercises of ONE sound = HALF of the day's stickers (4 of 8).
+   Every day brings a different set of eight pictures. */
+const DAILY_POOL = [['🎈','Balonik'],['🐞','Biedronka'],['🦋','Motylek'],['🐸','Żabka'],['🌈','Tęcza'],['🍦','Lody'],['🍩','Pączek'],['🐧','Pingwin'],
+  ['pic:delfin','Delfin'],['pic:kangur','Kangur'],['pic:wiewiorka','Wiewiórka'],['pic:renifer','Renifer'],['🦁','Lew'],['🐨','Koala'],['🦒','Żyrafa'],['🐢','Żółw'],
+  ['🦊','Lisek'],['🦉','Sowa'],['🦔','Jeżyk'],['🦓','Zebra'],['🐯','Tygrys'],['🦕','Dinozaur'],['🐼','Panda'],['🐵','Małpka'],
+  ['pic:smok','Smok'],['pic:krab','Krab'],['pic:pelikan','Pelikan'],['pic:strus','Struś'],['pic:jelen','Jelonek'],['pic:sarna','Sarenka'],['pic:mops','Mops'],['pic:latawiec','Latawiec'],
+  ['🤖','Robot'],['🚀','Rakieta'],['✈️','Samolot'],['🍒','Wisienki'],['🍍','Ananas'],['🌹','Róża'],['👑','Korona'],['🌼','Stokrotka']];
+const DAILY_N = 8;
+const dayNo = () => { const d = new Date(); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };
+const daily = () => Array.from({ length: DAILY_N }, (_, i) => [i + 1, ...DAILY_POOL[(dayNo() * DAILY_N + i) % DAILY_POOL.length]]);
+/* paws given by all exercises of one sound, done once each */
+function soundPaws(id) {
+  const s = SOUNDS.find(x => x.id === id) || SOUNDS[0];
+  return levels(s).flatMap(l => l.acts).reduce((sum, a) => sum + (
+    a.type === 'warm' ? 40 : a.type === 'dice' ? 20 : a.type === 'find' || a.type === 'pos' ? 6 * 4 : a.type === 'pairs' ? pairRounds(s) * 4 :
+    (a.shuffle ? Math.min(a.take || 8, a.items.length) : a.items.length) * (a.reps || 5)), 0);
 }
-let _daily = null;
-function daily() {
-  const t = dkey(new Date());
-  if (_daily && _daily.t === t) return _daily.list;
-  const avg = avgDay(); let prev = 0;
-  const list = DAILY_X.map((x, i) => { const v = Math.max(prev + 5, Math.max(10, Math.round(avg * x / 5) * 5)); prev = v; return [v, ...DAILY_PICS[i]]; });
-  _daily = { t, list }; return list;
+/* up to n pairs, in the given order, that never repeat a word */
+function disjoint(pairs, n) {
+  const seen = new Set(), out = [];
+  pairs.forEach(p => { if (out.length < n && p.every(x => !seen.has(x[0]))) { p.forEach(x => seen.add(x[0])); out.push(p); } });
+  return out;
 }
+const pairRounds = s => disjoint(s.pairs, PAIR_ROUNDS).length;
+/* share = today's progress counted in "whole sounds" (1 = all exercises of one sound) */
+function dayShare() { const d = store.get('share', null); return d && d.day === dkey(new Date()) ? d : { day: dkey(new Date()), v: 0, id: (d && d.id) || SOUNDS[0].id }; }
+function noteLetter(id) { const d = dayShare(); d.id = id; store.set('share', d); }
+function addShare(n) { const d = dayShare(); d.v += n / soundPaws(d.id); store.set('share', d); }
+const needShare = k => k / (DAILY_N / 2);
+const dayEarned = k => dayShare().v >= needShare(k) - 1e-9;
+const dayMissing = k => Math.max(1, Math.ceil((needShare(k) - dayShare().v) * soundPaws(dayShare().id) - 1e-6));
+const dayCount = () => daily().filter(x => dayEarned(x[0])).length;
+const stk = (i, em, nm, cls = '') => `<span class="stk wash ${cls}" style="--bimg:url(bub-${['peach','sky','butter','pink'][i % 4]}.webp)!important"><span class="em">${P(em)}</span><b>${esc(nm)}</b></span>`;
 /* streak rewards = things the dog WEARS while the streak lasts (they come off after a missed day) */
 /* streak = the dog's outfit grows day by day (pictures st/lloyd-*.webp, st/luna-*.webp); it resets after a missed day */
 const STREAK = [[1,'st:obroza','Obroża'],[3,'st:medal','Medal'],[5,'st:szalik','Szalik'],[7,'st:korona','Korona'],[10,'st:gwiazda','Super Gwiazda'],[14,'st:peleryna','Peleryna'],[21,'st:tron','Król']];
@@ -831,7 +900,7 @@ function streak() { // days in a row; today still counts as "not missed yet"
 }
 let best = Math.max(store.get('bestStreak', 0), streak()); store.set('bestStreak', best);
 function earn(n = 1) {
-  stars += n; store.set('stars', stars);
+  stars += n; store.set('stars', stars); addShare(n);
   const k = dkey(new Date()); pawDay[k] = (pawDay[k] || 0) + n; store.set('pawDay', pawDay);
   const st = streak(); if (st > best) { best = st; store.set('bestStreak', best); }
   if (S) S.earned = (S.earned || 0) + n;
@@ -840,17 +909,20 @@ function earn(n = 1) {
 const nextSticker = () => STICKERS.find(x => x[0] > stars);
 /* stickers are GIVEN one at a time: at most 1 new sticker per finished exercise.
    A sticker whose threshold is reached waits for the next exercise. given = {a:[...], s:[...], day, d:[...]} */
-const qualified = () => new Set([...STICKERS.filter(x => stars >= x[0]).map(x => 'a' + x[0]), ...daily().filter(x => todayPaws() >= x[0]).map(x => 'd' + x[0]), ...STREAK.filter(x => best >= x[0]).map(x => 's' + x[0])]);
+const qualified = () => new Set([...STICKERS.filter(x => stars >= x[0]).map(x => 'a' + x[0]), ...daily().filter(x => dayEarned(x[0])).map(x => 'd' + x[0]), ...STREAK.filter(x => best >= x[0]).map(x => 's' + x[0])]);
 let given = store.get('given', null);
 function giv() {
   const t = dkey(new Date());
-  if (!given) { const q = [...qualified()]; given = { a: q.filter(k => k[0] === 'a'), s: q.filter(k => k[0] === 's'), day: t, d: q.filter(k => k[0] === 'd') }; store.set('given', given); }
+  if (given && given.v !== 2) { given.d = []; given.v = 2; store.set('given', given); }
+  if (!given) { const q = [...qualified()]; given = { v: 2, a: q.filter(k => k[0] === 'a'), s: q.filter(k => k[0] === 's'), day: t, d: q.filter(k => k[0] === 'd') }; store.set('given', given); }
   if (given.day !== t) { given.day = t; given.d = []; store.set('given', given); }
   return given;
 }
 const has = k => giv()[k[0]].includes(k);
 const owned = () => new Set(allStk().map(x => x[0]).filter(has));
-const waiting = () => { const q = qualified(); return ['s', 'a', 'd'].flatMap(p => allStk().filter(([k]) => k[0] === p)).filter(([k]) => q.has(k) && !has(k)); };
+const waiting = () => { const q = qualified(); return ['s', 'a'].flatMap(p => allStk().filter(([k]) => k[0] === p)).filter(([k]) => q.has(k) && !has(k)); };
+/* daily stickers are given as soon as they are reached, so the end screen and the album always show the same ones */
+function awardDaily() { const g = giv(), got = daily().filter(x => dayEarned(x[0]) && !g.d.includes('d' + x[0])); got.forEach(x => g.d.push('d' + x[0])); store.set('given', g); return got; }
 function award() { const w = waiting()[0]; if (!w) return null; const g = giv(); g[w[0][0]].push(w[0]); store.set('given', g); return w[1]; }
 const allStk = () => [...STICKERS.map(x => ['a' + x[0], x]), ...daily().map(x => ['d' + x[0], x]), ...STREAK.map(x => ['s' + x[0], x])];
 const crownOn = () => streak() >= 2;
@@ -968,7 +1040,7 @@ function speak(text, f = catF()) {
 /* say(): the device's Polish voice (key kept only to name the phrase) */
 /* Recorded voice (ElevenLabs or the author's own): audio/<key>-f.mp3 (Luna) / audio/<key>-m.mp3 (Lloyd).
    Only keys listed in AUDIO are played from files; everything else falls back to the device voice. */
-const AUDIO = new Set(['choose-level-f', 'dice-f', 'end-good-f', 'end-perfect-f', 'find-cz-f', 'find-l-f', 'find-r-f', 'find-s-f', 'find-sz-f', 'find-zh-f', 'hello-f', 'hello-m', 'listen-f', 'pos-f', 'praise-0-f', 'praise-1-f', 'praise-2-f', 'praise-3-f', 'praise-4-f', 'rep-f', 'repeat-now-f', 'retry-f', 'warm-biedronka-f', 'warm-jezyk-do-noska-f', 'warm-jezyk-spi-na-dole-f', 'warm-kolka-na-suficie-f', 'warm-konik-f', 'warm-kubeczek-f', 'warm-kwadraty-na-suficie-f', 'warm-liczenie-zabkow-f', 'warm-lizanie-wargi-f', 'warm-malowanie-sufitu-f', 'warm-mloteczek-f', 'warm-parskanie-f', 'warm-pchamy-plotek-f', 'warm-plotek-f', 'warm-przysysanie-f', 'warm-ryjek-i-usmiech-f', 'warm-szybkie-la-la-f', 'warm-trampolina-f', 'warm-trojkaty-na-suficie-f', 'warm-waska-wstazka-f', 'warm-wiaterek-f', 'woof-f', 'woof-m']);
+const AUDIO = new Set(['choose-level-f', 'dice-f', 'end-good-f', 'find-cz-f', 'find-l-f', 'find-r-f', 'find-s-f', 'find-sz-f', 'find-zh-f', 'hello-f', 'hello-m', 'listen-f', 'pos-f', 'praise-0-f', 'praise-1-f', 'praise-2-f', 'praise-3-f', 'praise-4-f', 'rep-f', 'repeat-now-f', 'retry-f', 'warm-biedronka-f', 'warm-jezyk-do-noska-f', 'warm-jezyk-spi-na-dole-f', 'warm-kolka-na-suficie-f', 'warm-konik-f', 'warm-kubeczek-f', 'warm-kwadraty-na-suficie-f', 'warm-liczenie-zabkow-f', 'warm-lizanie-wargi-f', 'warm-malowanie-sufitu-f', 'warm-mloteczek-f', 'warm-parskanie-f', 'warm-pchamy-plotek-f', 'warm-plotek-f', 'warm-przysysanie-f', 'warm-ryjek-i-usmiech-f', 'warm-szybkie-la-la-f', 'warm-trampolina-f', 'warm-trojkaty-na-suficie-f', 'warm-waska-wstazka-f', 'warm-wiaterek-f', 'woof-f', 'woof-m']);
 function playFile(src, text, f) {
   return new Promise(res => {
     const a = new Audio(src); player = a;
@@ -1121,12 +1193,12 @@ const dieFace = n => {
 };
 
 function path() {
-  S = null; LV = null;
+  S = null; LV = null; noteLetter(snd.id);
   const s = snd, L = levels(s), n = log[today()] || 0;
   app.innerHTML = `${bar('sounds')}
     <h1 class="sm">${s.title ? esc(s.title) : `Głoska <span class="L ${s.label.length > 2 ? 'lg' : ''}">${esc(s.label)}</span>`}</h1>
     <p class="pick-lv">Wybierz swój poziom</p>
-    <p class="today">Dziś: <b>${todayPaws()}</b> ${plPaw(todayPaws())} <span class="hint" style="white-space:nowrap">· cel: 50–100</span></p>
+    <p class="today">Dziś: <b>${todayPaws()}</b> ${plPaw(todayPaws())} <span class="hint" style="white-space:nowrap">· naklejki dnia: ${dayCount()} z ${DAILY_N}</span></p>
     <ol class="path">${L.map((l, i) => {
       const k = l.acts.filter(a => doneM()[`${s.id}:${l.id}:${a.id}`]).length;
       return `<li><button class="step wash ${k === l.acts.length ? 'fin' : ''}" data-act="level" data-i="${i}">
@@ -1149,32 +1221,60 @@ function level(i) {
       <b>${esc(a.title)}</b><span class="ad">${esc(a.desc || '')}</span>${fin ? '<span class="donemark">✓</span>' : ''}</button>`; }).join('')}</div>`;
 }
 
-function play(id) {
-  const s = snd, A = LV.acts.find(a => a.id === id), avoid = s.avoid || [];
-  const pool = NEUTRAL.filter(n => !avoid.some(a => n[0].includes(a)));
-  let rounds;
-  // "Gdzie jest R?": the right picture always STARTS with the sound (like the spoken hint "jak na początku słowa ryba")
-  const pics = (s.words || []).filter(w => w[1]), starts = pics.filter(w => w[2] === 0); // picture tasks use words that have a picture
-  if (A.type === 'find') rounds = shuffle(starts.length >= 4 ? starts : pics).slice(0, 4).map(w => ({ opts: shuffle([[w[0], w[1], 1], ...shuffle(pool).slice(0, 3)]) }));
-  else if (A.type === 'pairs') rounds = shuffle(s.pairs).map(p => { const o = shuffle(p); return { opts: o, target: o[Math.floor(Math.random() * 2)][0] }; });
-  else if (A.type === 'pos') rounds = shuffle(pics).slice(0, 6).map(w => ({ item: w }));
-  else if (A.type === 'warm') rounds = fresh('warm:' + A.wk, A.items, 4).map(w => ({ item: w[0] === 'Figury na suficie' ? figure() : w, need: 10, got: 0 }));
-  else if (A.type === 'dice') rounds = [0, 1, 2, 3].map(() => ({ six: null, roll: null, need: 5, got: 0 }));
-  else rounds = (A.shuffle ? fresh(`${s.id}:${LV.id}:${A.id}`, A.items, A.take || 8) : A.items).map(w => ({ item: w, need: A.reps || 5, got: 0 }));
-  S = { id: A.type, act: A, rounds, i: 0, got: 0, tries: 0, locked: false, earned: 0, start: stars, own: owned(), used: new Set() };
-  show(round);
+/* words and tasks already used TODAY (per key): other words come first; resets at midnight */
+function usedToday(key) {
+  let u = store.get('used', { day:'', k:{} });
+  if (u.day !== today()) u = { day: today(), k: {} };
+  return { set: new Set(u.k[key] || []), add(names) { u.k[key] = [...new Set([...(u.k[key] || []), ...names])]; store.set('used', u); } };
 }
-/* pick n items, preferring the ones NOT shown last time, so every session brings new words/sentences/exercises */
-function fresh(key, items, n) {
-  const last = store.get('last', {}), prev = new Set(last[key] || []);
-  const pick = [...shuffle(items.filter(x => !prev.has(x[0]))), ...shuffle(items.filter(x => prev.has(x[0])))].slice(0, n);
-  last[key] = pick.map(x => x[0]); store.set('last', last);
+/* pick n different items: not used today first, then the ones used longest ago; never the same one twice in a session */
+function fresh(key, items, n, taken = new Set(), name = x => x[0]) {
+  const u = usedToday(key), order = [...u.set], seen = new Set(taken);
+  const age = x => order.indexOf(name(x)); // -1 = not used today
+  const pick = shuffle(items).sort((a, b) => age(a) - age(b)).filter(x => !seen.has(name(x)) && seen.add(name(x))).slice(0, n);
+  u.set.forEach(v => { if (pick.some(x => name(x) === v)) u.set.delete(v); });
+  const rest = order.filter(v => !pick.some(x => name(x) === v));
+  let all = store.get('used', { day:'', k:{} }); if (all.day !== today()) all = { day: today(), k: {} };
+  all.k[key] = [...rest, ...pick.map(name)]; store.set('used', all);
+  pick.forEach(x => taken.add(name(x)));
   return shuffle(pick);
 }
-/* dice: six cards, the roll always lands on a word not used yet in this session */
+function buildRounds(s, A) {
+  const avoid = s.avoid || [], key = 'w:' + s.id, taken = new Set();
+  const pics = (s.words || []).filter(w => w[1]), starts = pics.filter(w => w[2] === 0); // picture tasks use words that have a picture
+  const without = () => [...NEUTRAL, ...[...BANK.values()].filter(w => w[1])].filter(w => { const l = w[0].toLowerCase(); return !avoid.some(a => l.includes(a)) && !(RULES[s.id] && (l.match(RULES[s.id].has) || (s.id === 'r' && l.includes('r')) || (s.id === 'sz' && /ż$|rz|sz/.test(l)) || (s.id === 's' && l.includes('s')) || (s.id === 'zh' && /sz/.test(l)))); });
+  if (A.type === 'find') {
+    const good = fresh(key, starts.length >= 6 ? starts : pics, 6, taken), other = fresh(key + ':no', without(), 18, taken);
+    return good.map((w, i) => ({ opts: shuffle([[w[0], w[1], 1], ...other.slice(i * 3, i * 3 + 3)]) }));
+  }
+  if (A.type === 'pairs') { // a word is heard in one round only; pairs with words not used today come first
+    const u = usedToday(key), n = pairRounds(s), old = p => p.filter(x => u.set.has(x[0])).length;
+    let chosen = disjoint(shuffle(s.pairs).sort((a, b) => old(a) - old(b)), n);
+    for (let i = 0; i < 40 && chosen.length < n; i++) chosen = disjoint(shuffle(s.pairs), n);
+    if (chosen.length < n) chosen = disjoint(s.pairs, n);
+    u.add(chosen.flat().map(x => x[0]));
+    return shuffle(chosen).map(p => { const o = shuffle(p); return { opts: o, target: o[Math.floor(Math.random() * 2)][0] }; });
+  }
+  if (A.type === 'pos') return fresh(key, pics.filter(w => !RULES[s.id] || hits(w[0], s.id).length === 1), 6, taken).map(w => ({ item: w }));
+  if (A.type === 'warm') {
+    const slot = w => w[0] === 'Figury na suficie' ? 'fig' : w[0];
+    return fresh('warm:' + A.wk, A.items, 4, taken, slot).map(w => ({ item: w[0] === 'Figury na suficie' ? figure() : w, need: 10, got: 0 }));
+  }
+  if (A.type === 'dice') return [0, 1, 2, 3].map(() => ({ six: null, roll: null, need: 5, got: 0 }));
+  const list = A.shuffle ? fresh(['phr', 'sen', 'prep'].includes(A.id) ? `${s.id}:${A.id}` : A.id === 'cw' ? 'w:' + s.id : key, A.items, A.take || 8, taken) : A.items;
+  return list.map(w => ({ item: w, need: A.reps || 5, got: 0 }));
+}
+function play(id) {
+  const A = LV.acts.find(a => a.id === id);
+  noteLetter(snd.id);
+  S = { id: A.type, act: A, rounds: buildRounds(snd, A), i: 0, got: 0, tries: 0, locked: false, earned: 0, start: stars, own: owned(), used: new Set() };
+  show(round);
+}
+/* dice: six cards, words not used today come first; the roll never repeats a word in a session */
 function diceCards(r) {
-  const items = S.act.items, un = shuffle(items.filter(x => !S.used.has(x[0]))), us = shuffle(items.filter(x => S.used.has(x[0])));
-  r.six = shuffle([...un, ...us].slice(0, 6));
+  const u = usedToday('w:' + snd.id).set;
+  const order = shuffle(S.act.items).sort((a, b) => (S.used.has(a[0]) * 2 + u.has(a[0])) - (S.used.has(b[0]) * 2 + u.has(b[0])));
+  r.six = shuffle(order.slice(0, 6));
 }
 function instrText() {
   const s = snd, said = catF() ? 'powiedziała' : 'powiedział', r = S.rounds[S.i];
@@ -1246,7 +1346,7 @@ async function prompt() {
 function toast(good) {
   const pn = app.querySelector('.panel'); if (!pn) return;
   const t = document.createElement('div'); t.className = 'toast ' + (good ? 'good' : 'bad');
-  t.innerHTML = good ? '<img src="ui/star.webp" alt=""><span>DOBRZE!</span><img src="ui/star.webp" alt="">' : '<span>SPRÓBUJ PONOWNIE</span>';
+  t.innerHTML = good ? `<img src="ui/star.webp" alt=""><span>${praiseText()}!</span><img src="ui/star.webp" alt="">` : '<span>SPRÓBUJ PONOWNIE</span>';
   pn.appendChild(t); setTimeout(() => t.remove(), 1400);
 }
 async function answer(el, correct) {
@@ -1255,10 +1355,10 @@ async function answer(el, correct) {
   if (correct) {
     const ses = S, r = S.rounds[S.i];
     S.locked = true; el.classList.add('ok', 'pop'); chime(true);
-    if (S.tries === 0) { S.got++; earn(1); }
+    if (S.tries === 0) S.got++;
+    earn(1);
     await new Promise(res => setTimeout(res, 300));
-    const pi = Math.floor(Math.random() * PRAISE.length);
-    await say(`${PRAISE[pi]}!`, 'praise-' + pi);
+    await praise().say();
     // listening tasks end with saying the word out loud
     let word = null;
     if (S.id === 'find') word = r.opts.find(o => o[2]);
@@ -1281,16 +1381,15 @@ async function pawTap() {
   if (r.got < r.need) return;
   const ses = S;
   S.locked = true; if (!r.repeat) S.got++; chime(true);
-  const pi = Math.floor(Math.random() * PRAISE.length);
-  await say(`${PRAISE[pi]}!`, 'praise-' + pi);
+  await praise().say();
   setTimeout(() => { if (S === ses) next(); }, 500);
 }
 function roll() {
   const r = S.rounds[S.i]; if (r.roll !== null) return;
   const cards = app.querySelectorAll('.dcard'); let k = 0, n = 0;
-  const free = r.six.map((x, i) => i).filter(i => !S.used.has(r.six[i][0]));
+  const u = usedToday('w:' + snd.id).set, left = r.six.map((x, i) => i).filter(i => !S.used.has(r.six[i][0])), neu = left.filter(i => !u.has(r.six[i][0])), free = neu.length ? neu : left;
   const final = free.length ? free[Math.floor(Math.random() * free.length)] : Math.floor(Math.random() * r.six.length);
-  S.used.add(r.six[final][0]);
+  S.used.add(r.six[final][0]); usedToday('w:' + snd.id).add([r.six[final][0]]);
   const spin = setInterval(() => {
     cards.forEach(c => c.classList.remove('on')); cards[k].classList.add('on'); k = (k + 1) % cards.length;
     if (++n > 9 && (k + cards.length - 1) % cards.length === final) { clearInterval(spin); if (S && S.rounds[S.i] === r) { r.roll = final; round(); } }
@@ -1302,21 +1401,25 @@ function end() {
   doneM()[`${snd.id}:${LV.id}:${id}`] = 1; store.set('done2', doneStore);
   const reps = log[today()] || 0;
   const first = S.gift === undefined; // end() runs again after Back from album/settings
-  if (first) S.gift = award();
-  const one = S.gift, fresh = one ? [one] : [], more = waiting().length, nx = nextSticker(), nd = daily().find(x => x[0] > todayPaws());
-  if (first && fresh.length) setTimeout(() => chime(true), 700);
+  if (first) { S.newDay = awardDaily(); S.gift = award(); }
+  const newDay = S.newDay, one = S.gift, more = waiting().length, D = daily(), nd = D.find(x => !has('d' + x[0])), got = D.filter(x => has('d' + x[0]));
+  const shown = newDay.length ? newDay : got.slice(-1);
+  const kind = one && STREAK.includes(one) ? `Nowa nagroda ${catF() ? 'Luny' : 'Lloyda'}!` : 'Nowa naklejka w wielkiej kolekcji!';
+  if (first && (newDay.length || one)) setTimeout(() => chime(true), 700);
   app.innerHTML = `${bar('level')}<section class="panel end"><div class="doodles endpic"><img class="dz" src="ui/burst.webp" alt="" style="left:-90px;top:0;width:84px"><img class="dz" src="ui/sparkle.webp" alt="" style="right:-70px;top:10px;width:58px"><img class="dz" src="ui/star.webp" alt="" style="right:-50px;bottom:0;width:40px">${cat()}</div>
-    <h2>${pct === 1 ? `Wspaniale, ${esc(profile.name)}!` : `Brawo, ${esc(profile.name)}!`}</h2>
+    <h2>${cheer()}, ${esc(profile.name)}!</h2>
     <p class="earned">${pawIcon()} <b>+${S.earned}</b> ${S.earned === 1 ? 'łapka' : (S.earned % 10 >= 2 && S.earned % 10 <= 4 && (S.earned % 100 < 12 || S.earned % 100 > 14)) ? 'łapki' : 'łapek'}</p>
-    ${fresh.length ? `<div class="newst"><p>Nowa naklejka w albumie!</p>${fresh.map(x => `<span class="stk wash pop"><span class="em">${P(x[1])}</span><b>${esc(x[2])}</b></span>`).join('')}${more ? `<p class="hint">Następna naklejka czeka na ciebie po kolejnym ćwiczeniu!</p>` : ''}</div>`
-      : nd ? `<p class="hint">Do naklejki dnia „${esc(nd[2])}” brakuje ${nd[0] - todayPaws()} łapek.</p>` : nx ? `<p class="hint">Do naklejki „${esc(nx[2])}” brakuje ${nx[0] - stars} łapek.</p>` : ''}
+    ${shown.length ? `<div class="newst"><p>${newDay.length ? 'Nowa naklejka dnia!' : 'Twoja naklejka dnia'}</p>${shown.map(x => stk(x[0] - 1, x[1], x[2], newDay.length ? 'pop' : '')).join('')}</div>` : ''}
+    <p class="hint">${nd ? `Naklejki dnia: ${got.length} z ${DAILY_N}. Do następnej („${esc(nd[2])}”) brakuje ${dayMissing(nd[0])} ${plPaw(dayMissing(nd[0]))}.` : 'Wszystkie naklejki dnia zebrane!'}</p>
+    ${one ? `<div class="newst"><p>${kind}</p>${stk(0, one[1], one[2], 'pop')}${more ? `<p class="hint">Następna czeka po kolejnym ćwiczeniu!</p>` : ''}</div>` : ''}
     <p class="hint">Dziś razem: <b>${todayPaws()}</b> ${plPaw(todayPaws())}</p>
     <div class="row"><button class="big wash play" data-act="play" data-id="${esc(id)}">Jeszcze raz</button>
     <button class="big wash next" data-act="go" data-to="level">Dalej</button></div></section>`;
-  if (first) pct === 1 ? say('Wspaniale! Wszystko za pierwszym razem!', 'end-perfect') : say('Brawo! Dobra robota!', 'end-good');
+  if (first) Math.random() < .4 ? say('Brawo! Dobra robota!', 'end-good') : praise().say();
 }
 
 function album() {
+  awardDaily();
   const meter = (have, list, unit, pre) => {
     const nx = list.find(x => !has(pre + x[0])), prev = [...list].reverse().find(x => has(pre + x[0])), from = prev ? prev[0] : 0;
     if (!nx) return '<p class="hint center">Wszystkie zebrane!</p>';
@@ -1330,10 +1433,11 @@ function album() {
   const tp = todayPaws(), n = streak(), D = daily(), dog = catF() ? 'Luny' : 'Lloyda';
   app.innerHTML = `${bar('prev')}<section class="panel">
     <h2>Album naklejek</h2>
-    <div class="kind"><h3 class="sth">1. Naklejki dnia <span class="hint">dziś: ${tp} łapek</span></h3>
-    <p class="kd">Za łapki zebrane <b>dzisiaj</b>. Jutro zbierasz je jeszcze raz.</p>
-    ${meter(tp, D, 'łapek', 'd')}
-    ${grid(D, 'd', t => `${t} łapek`)}</div>
+    <div class="kind"><h3 class="sth">1. Naklejki dnia <span class="hint">dziś: ${tp} ${plPaw(tp)}</span></h3>
+    <p class="kd">Wszystkie ćwiczenia <b>jednej głoski</b> to połowa naklejek dnia. Jutro czekają <b>nowe</b> naklejki.</p>
+    <div class="meter" aria-label="Naklejki dnia"><i style="width:${Math.max(3, Math.min(100, dayShare().v / 2 * 100))}%"></i></div>
+    <p class="hint center">${dayCount()} z ${DAILY_N}</p>
+    <div class="album">${D.map(([t, em, nm]) => has('d' + t) ? stk(t - 1, em, nm) : `<span class="stk lock"><span class="q">?</span><small>jeszcze ${dayMissing(t)} ${plPaw(dayMissing(t))}</small></span>`).join('')}</div></div>
     <div class="kind"><h3 class="sth">2. Nagrody ${dog} <span class="hint">${n ? `${n} ${n === 1 ? 'dzień' : 'dni'} z rzędu` : 'zacznij serię dziś'}</span></h3>
     <p class="kd">Ćwicz <b>codziennie</b> (co najmniej ${ACTIVE} łapek), a ${catName()} dostaje kolejną nagrodę i ją nosi. Po dniu bez ćwiczeń seria zaczyna się od nowa.</p>
     ${grid(STREAK, 's', t => `${t} dni z rzędu`)}
@@ -1411,7 +1515,7 @@ app.addEventListener('click', e => {
     const r = S.rounds[S.i];
     answer(b, S.id === 'find' ? !!(r.opts.find(o => o[0] === b.dataset.w) || [])[2] : b.dataset.w === r.target);
   }
-  else if (a === 'pos') answer(b, +b.dataset.k === S.rounds[S.i].item[2]);
+  else if (a === 'pos') { const r = S.rounds[S.i]; answer(b, +b.dataset.k === r.item[2]); }
   else if (a === 'said') answer(b, true);
 });
 app.addEventListener('input', e => {
