@@ -323,11 +323,11 @@ body{background:var(--paper)}
 .dial:disabled{opacity:1;cursor:default}
 .hold .count{position:absolute;inset:0;display:grid;place-items:center;margin:0;font-size:56px;line-height:1;color:#2b2623}
 .lift{text-align:center;margin-top:14px}
-.shaft{position:relative;width:min(320px,88vw);aspect-ratio:680/1022;margin:34px auto 0;background:url("ex/winda-szyb.webp") center/contain no-repeat}
+.shaft{position:relative;width:min(320px,88vw);aspect-ratio:680/1022;margin:12px auto 0;background:url("ex/winda-szyb.webp") center/contain no-repeat}
 .floor{position:absolute;left:0;width:17.5%;height:9.4%;transform:translateY(-50%);border-radius:14px}
 .floor.goal{background:rgba(244,128,150,.38);box-shadow:0 0 0 3px #f08a9c,0 0 18px 7px rgba(244,138,160,.7)}
 .floor.goal::after{content:"";position:absolute;right:-32%;bottom:-8%;width:52%;height:52%;background:url("ex/timer-paw.webp") center/contain no-repeat}
-.cabin{position:absolute;left:49%;bottom:1%;width:34%;transform:translateX(-50%);transition:bottom .45s cubic-bezier(.34,1.56,.64,1);z-index:2}
+.cabin{position:absolute;left:49%;bottom:1%;width:31%;transform:translateX(-50%);transition:bottom .45s cubic-bezier(.34,1.56,.64,1);z-index:2}
 .cabin img{display:block;width:100%;height:auto}
 .rope{position:absolute;left:49%;top:18%;width:3px;margin-left:-1px;height:48%;background:#a98352;transition:height .45s cubic-bezier(.34,1.56,.64,1)}
 .lift .count{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -1406,8 +1406,9 @@ const randomFloor = () => (lastFloor = shuffle([1, 2, 3, 4, 5].filter(n => n !==
 const liftText = n => `Winda jedzie na piętro ${n}. Dotknij łapki, otwieraj i zamykaj buzię, aż dojedzie.`;
 /* floor signs in the shaft picture, top to bottom: 5 4 3 2 1 P — their height in % of the picture */
 const SIGN_Y = [95.1, 81.6, 67.6, 53.3, 39.8, 25.8]; // index = floor
-const cabinAt = n => n ? 100 - SIGN_Y[n] - 3 : 1;   // distance of the cabin from the bottom, in %
-const ropeLen = n => Math.max(0, 100 - cabinAt(n) - 34.6 - 18 + 2);
+const CAB_H = 31.5;   // height of the cabin, in % of the shaft picture
+const cabinAt = n => 1 + n * 10.8; // from the bottom, in %; at floor 5 the cabin stays under the top beam
+const ropeLen = n => Math.max(0, 100 - cabinAt(n) - CAB_H - 18 + 2);
 function moveCabin(box, n) {
   box.querySelector('.cabin').style.bottom = `${cabinAt(n)}%`;
   box.querySelector('.rope').style.height = `${ropeLen(n)}%`;
