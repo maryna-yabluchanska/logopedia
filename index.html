@@ -1243,21 +1243,27 @@ function level(i) {
       <b>${esc(a.title)}</b><span class="ad">${esc(a.desc || '')}</span>${fin ? '<span class="donemark">✓</span>' : ''}</button>`; }).join('')}</div>`;
 }
 
-/* words and tasks already used TODAY (per key): other words come first; resets at midnight */
-function usedToday(key) {
-  let u = store.get('used', { day:'', k:{} });
-  if (u.day !== today()) u = { day: today(), k: {} };
-  return { set: new Set(u.k[key] || []), add(names) { u.k[key] = [...new Set([...(u.k[key] || []), ...names])]; store.set('used', u); } };
+/* history of used words and tasks, oldest first, kept across days:
+   - per list (key): everything in a list comes up once before anything comes back
+   - all: shared by every sound and exercise
+   - day: what was already shown TODAY anywhere; it comes last */
+const norm = n => n.toLowerCase();
+function history(key) {
+  const u = store.get('used', {}), k = u.k || {}, list = (k[key] || []).map(norm), all = u.all || [];
+  const day = u.day === today() ? u.now || [] : [];
+  const isToday = n => day.includes(norm(n)), age = n => list.indexOf(norm(n)); // -1 = never used
+  return { isToday, age,
+    cmp: (a, b) => (isToday(a) - isToday(b)) || (age(a) - age(b)) || (all.indexOf(norm(a)) - all.indexOf(norm(b))),
+    add(names) {
+      const v = [...new Set(names.map(norm))], move = l => [...l.filter(x => !v.includes(x)), ...v];
+      store.set('used', { day: today(), now: move(day), all: move(all), k: { ...k, [key]: move(list) } });
+    } };
 }
-/* pick n different items: not used today first, then the ones used longest ago; never the same one twice in a session */
+/* pick n different items: not shown today first, then never used, then used longest ago; never the same one twice in a session */
 function fresh(key, items, n, taken = new Set(), name = x => x[0]) {
-  const u = usedToday(key), order = [...u.set], seen = new Set(taken);
-  const age = x => order.indexOf(name(x)); // -1 = not used today
-  const pick = shuffle(items).sort((a, b) => age(a) - age(b)).filter(x => !seen.has(name(x)) && seen.add(name(x))).slice(0, n);
-  u.set.forEach(v => { if (pick.some(x => name(x) === v)) u.set.delete(v); });
-  const rest = order.filter(v => !pick.some(x => name(x) === v));
-  let all = store.get('used', { day:'', k:{} }); if (all.day !== today()) all = { day: today(), k: {} };
-  all.k[key] = [...rest, ...pick.map(name)]; store.set('used', all);
+  const h = history(key), seen = new Set(taken);
+  const pick = shuffle(items).sort((a, b) => h.cmp(name(a), name(b))).filter(x => !seen.has(name(x)) && seen.add(name(x))).slice(0, n);
+  h.add(pick.map(name));
   pick.forEach(x => taken.add(name(x)));
   return shuffle(pick);
 }
@@ -1269,12 +1275,12 @@ function buildRounds(s, A) {
     const good = fresh(key, starts.length >= 6 ? starts : pics, 6, taken), other = fresh(key + ':no', without(), 18, taken);
     return good.map((w, i) => ({ opts: shuffle([[w[0], w[1], 1], ...other.slice(i * 3, i * 3 + 3)]) }));
   }
-  if (A.type === 'pairs') { // a word is heard in one round only; pairs with words not used today come first
-    const u = usedToday(key), n = pairRounds(s), old = p => p.filter(x => u.set.has(x[0])).length;
+  if (A.type === 'pairs') { // a word is heard in one round only; pairs with words not shown today, then never used, come first
+    const h = history(key), n = pairRounds(s), old = p => p.filter(x => h.isToday(x[0])).length * 1e8 + Math.max(...p.map(x => h.age(x[0]))) * 1e4 + Math.min(...p.map(x => h.age(x[0])));
     let chosen = disjoint(shuffle(s.pairs).sort((a, b) => old(a) - old(b)), n);
     for (let i = 0; i < 40 && chosen.length < n; i++) chosen = disjoint(shuffle(s.pairs), n);
     if (chosen.length < n) chosen = disjoint(s.pairs, n);
-    u.add(chosen.flat().map(x => x[0]));
+    h.add(chosen.flat().map(x => x[0]));
     return shuffle(chosen).map(p => { const o = shuffle(p); return { opts: o, target: o[Math.floor(Math.random() * 2)][0] }; });
   }
   if (A.type === 'pos') return fresh(key, pics.filter(w => !RULES[s.id] || hits(w[0], s.id).length === 1), 6, taken).map(w => ({ item: w }));
@@ -1292,10 +1298,10 @@ function play(id) {
   S = { id: A.type, act: A, rounds: buildRounds(snd, A), i: 0, got: 0, tries: 0, locked: false, earned: 0, start: stars, own: owned(), used: new Set() };
   show(round);
 }
-/* dice: six cards, words not used today come first; the roll never repeats a word in a session */
+/* dice: six cards, words not shown today, then never used, come first; the roll never repeats a word in a session */
 function diceCards(r) {
-  const u = usedToday('w:' + snd.id).set;
-  const order = shuffle(S.act.items).sort((a, b) => (S.used.has(a[0]) * 2 + u.has(a[0])) - (S.used.has(b[0]) * 2 + u.has(b[0])));
+  const h = history('w:' + snd.id);
+  const order = shuffle(S.act.items).sort((a, b) => (S.used.has(a[0]) - S.used.has(b[0])) || h.cmp(a[0], b[0]));
   r.six = shuffle(order.slice(0, 6));
 }
 function instrText() {
@@ -1409,9 +1415,9 @@ async function pawTap() {
 function roll() {
   const r = S.rounds[S.i]; if (r.roll !== null) return;
   const cards = app.querySelectorAll('.dcard'); let k = 0, n = 0;
-  const u = usedToday('w:' + snd.id).set, left = r.six.map((x, i) => i).filter(i => !S.used.has(r.six[i][0])), neu = left.filter(i => !u.has(r.six[i][0])), free = neu.length ? neu : left;
+  const h = history('w:' + snd.id), left = r.six.map((x, i) => i).filter(i => !S.used.has(r.six[i][0])), best = left.map(i => r.six[i][0]).sort(h.cmp)[0], free = left.filter(i => h.cmp(r.six[i][0], best) === 0);
   const final = free.length ? free[Math.floor(Math.random() * free.length)] : Math.floor(Math.random() * r.six.length);
-  S.used.add(r.six[final][0]); usedToday('w:' + snd.id).add([r.six[final][0]]);
+  S.used.add(r.six[final][0]); h.add([r.six[final][0]]);
   const spin = setInterval(() => {
     cards.forEach(c => c.classList.remove('on')); cards[k].classList.add('on'); k = (k + 1) % cards.length;
     if (++n > 9 && (k + cards.length - 1) % cards.length === final) { clearInterval(spin); if (S && S.rounds[S.i] === r) { r.roll = final; round(); } }
