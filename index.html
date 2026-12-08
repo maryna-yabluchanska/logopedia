@@ -372,6 +372,7 @@ body{background:#f8f2eb url(paper.webp) repeat;background-size:512px}
 .ipic.sc{height:1.45em!important;max-width:2.1em!important}
 .syl small .ipic.sc{height:1.5em!important;max-width:2.3em!important}
 .syl.long small{font-size:120px;margin-bottom:6px}
+.syl.long.xl{font-size:clamp(28px,5vw,48px);line-height:1.2}
 .act .pic .ipic.sc{height:1em!important}
 .snd .L.lg2{font-size:clamp(34px,5.4vw,50px)!important}.snd .sub{font:700 17px/1 "Kalam",cursive;color:var(--mute);margin-top:4px}
 /* progress bar with a hand-drawn ink border */
@@ -660,6 +661,8 @@ const MORE_PH = {
   l:   { phrases:['lampa Leona','latawiec Ali','list do Leny','biała lilia','zielona limonka','pilot i walizka','malina i melon','delfin i pelikan','lokomotywa i kolejka'],
          sentences:['Ala ma latawiec.','Lena ma list.','Pilot ma walizkę.','Delfin lubi pływać.','Pelikan ma długi dziób.','Lampa stoi na stole.','Ola lubi maliny.','Kolejka jedzie do lasu.','Jeleń stoi na polanie.','Pudel leży na fotelu.','Lalka ma lilię.'] }
 };
+/* R sentences with a DR/TR/BR/KR/GR cluster also belong to "zbitki z R" */
+MORE_PH.rcl.sentences.push(...MORE_PH.r.sentences.filter(t => /[dtbkg]r/i.test(t)));
 /* Words from MORE that already have a drawn picture (file pic/<name without Polish letters>.webp) */
 const WORD_PICS = new Set(["kilogram", "kongres", "migrena", "pogrom", "segregacja", "telegram", "zagroda", "zgraja", "zgroza", "zgryz", "gangrena", "igraszki", "ogryzek", "agrest", "fotograf", "agronom", "agresja", "dygresja", "emigrant", "geografia", "okres", "okruch", "pokrowiec", "pokrywka", "sekret", "skrawek", "skron", "skrytka", "wykret", "zakret", "zaskroniec", "iskra", "ukrop", "bankrut", "rekrut", "akryl", "dekret", "dwukropek", "ekran", "makrela", "mikrob", "nakretka", "odkrywca", "klos", "glos", "wlos", "las", "pas", "kompas", "globus", "bigos", "mops", "kosmos", "obrus", "atlas", "tenis", "osa", "kosa", "pasek", "piasek", "maska", "basen", "kapusta", "kielbasa", "fasola", "pestka", "wioslo", "pisanka", "kask", "sanie", "sandaly", "sarna", "serce", "syrena", "sukienka", "sum", "sol", "sos", "sobota", "sad", "samochod", "sosna", "smok", "kabel", "mol", "pedzel", "bal", "tunel", "kafel", "mebel", "bajgiel", "koral", "wegiel", "model", "pilot", "walizka", "malina", "polana", "pelikan", "melon", "ulica", "tulipan", "oliwki", "delfin", "filizanka", "jelen", "pomelo", "lampa", "latarka", "lato", "list", "lina", "lilia", "limonka", "lodowka", "latawiec", "lemoniada", "lotnisko", "lyzka", "nozyczki", "jezyny", "kozuch", "plaza", "kaluza", "bazant", "wazka", "orzech", "korzen", "jarzebina", "lyzwy", "pozar", "nozyk", "lezak", "zaglowka", "zagiel", "zoladz", "zelazko", "zelki", "zeton", "zurek", "zyrandol", "zonkil", "zmija", "rzepa", "rzodkiewka", "rzesy", "zuraw", "bicz", "smycz", "placz", "kolacz", "gracz", "badacz", "kopacz", "trebacz", "tkacz", "odkurzacz", "rogacz", "puchacz", "biegacz", "oracz", "spawacz", "plywacz", "wspinacz", "kurczak", "buleczka", "kubeczek", "oczy", "uczen", "teczka", "sloneczko", "pieczarka", "boczek", "raczka", "liczydlo", "skoczek", "czapla", "czajka", "czolo", "czosnek", "czolno", "czarownica", "czytanka", "czubek", "czolg", "czwartek", "czas", "czulki", "czerwiec", "czarodziejka", "listonosz", "tusz", "afisz", "marsz", "arkusz", "pioropusz", "klawisz", "plaszcz", "deszcz", "kleszcz", "leszcz", "plusz", "mateusz", "tomasz", "poduszka", "uszy", "puszka", "daszek", "kieszen", "kasztan", "wieszak", "koszula", "paszport", "naszyjnik", "maszyna", "kaszel", "pasztet", "szafa", "szop", "szuflada", "szynka", "szpilka", "szelki", "szyja", "szyszka", "szparagi", "szpinak", "szklanka", "szkielet", "szarlotka", "szeryf", "drapak", "wiatrak", "pietro", "brama", "brat", "brew", "bransoletka", "brukselka", "braz", "bryla", "kabriolet", "abrakadabra", "kubraczek", "dobranoc", "srebro", "zebranie", "brykiet", "krab", "kraj", "krem", "krewetka", "krokus", "kropla", "kruk", "kreda", "kropka", "kryjowka", "krasnal", "okret", "akrobata", "gra", "groch", "grosz", "grabie", "granat", "grill", "grota", "grom", "grudzien", "grypa", "grejpfrut", "gramofon", "grahamka", "ogrodnik", "grafit", "miska", "kos", "aktor", "buraki", "cukier", "doktor", "dres", "drewno", "drob", "droga", "drogowskaz", "dromader", "drut", "druzyna", "garnek", "herbata", "hydrant", "jezioro", "kadra", "kamera", "kanarek", "kangur", "kaptur", "karuzela", "kefir", "kolor", "korale", "litr", "madrala", "metr", "modraszek", "morela", "muchomor", "mur", "nora", "papier", "parasol", "pazur", "piornik", "rabarbar", "reka", "rekin", "renifer", "robak", "rodzynki", "rogal", "rogi", "rondel", "ropucha", "rower", "rumianek", "rura", "strazak", "strus", "sweter", "tapir", "torba", "traktor", "trampolina", "tratwa", "trener", "trolejbus", "tron", "truskawka", "wiewiorka", "zadra"]);
 const wkey = w => w.toLowerCase().replace(/ł/g,'l').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
@@ -1280,7 +1283,7 @@ function buildRounds(s, A) {
     return fresh('warm:' + A.wk, A.items, 4, taken, slot).map(w => ({ item: w[0] === 'Figury na suficie' ? figure() : w, need: 10, got: 0 }));
   }
   if (A.type === 'dice') return [0, 1, 2, 3].map(() => ({ six: null, roll: null, need: 5, got: 0 }));
-  const list = A.shuffle ? fresh(['phr', 'sen', 'prep'].includes(A.id) ? `${s.id}:${A.id}` : A.id === 'cw' ? 'w:' + s.id : key, A.items, A.take || 8, taken) : A.items;
+  const list = A.shuffle ? fresh(A.id === 'sen' && s.id === 'rcl' ? 'r:sen' : ['phr', 'sen', 'prep'].includes(A.id) ? `${s.id}:${A.id}` : A.id === 'cw' ? 'w:' + s.id : key, A.items, A.take || 8, taken) : A.items;
   return list.map(w => ({ item: w, need: A.reps || 5, got: 0 }));
 }
 function play(id) {
@@ -1338,7 +1341,7 @@ function round() {
   } else {
     const [w, em] = r.item, long = w.length > 9 || ['phr', 'sen'].includes(S.act.id); // phrases & sentences always in the frame
     const face = S.act.id === 'prep' ? `<small aria-hidden="true"><img class="ipic" src="ex/${/^t/.test(w) || /^b/.test(w) ? 'stukanie' : 'wibracja'}.webp" alt=""></small>` : '';
-    body = `<div class="syl ${long ? 'long' : ''}">${face}${em ? `<small aria-hidden="true">${P(em)}</small>` : ''}${esc(w)}</div>${pawsHTML(r)}`;
+    body = `<div class="syl ${long ? 'long' : ''}${w.length > 40 ? ' xl' : ''}">${face}${em ? `<small aria-hidden="true">${P(em)}</small>` : ''}${esc(w)}</div>${pawsHTML(r)}`;
   }
   app.innerHTML = `${bar('level')}<section class="panel"><div class="instr">${cat()}<p>${esc(instrText())}</p>
     <button class="replay2" data-act="replay" aria-label="Słuchaj jeszcze raz"></button></div>${body}</section>`;
