@@ -1454,9 +1454,9 @@ function end() {
     <p class="earned">${pawIcon()} <b>+${S.earned}</b> ${S.earned === 1 ? 'łapka' : (S.earned % 10 >= 2 && S.earned % 10 <= 4 && (S.earned % 100 < 12 || S.earned % 100 > 14)) ? 'łapki' : 'łapek'}</p>
     ${newDay.length ? `<div class="newst"><p>${newDay.length > 1 ? 'Nowe naklejki dnia!' : 'Nowa naklejka dnia!'}</p>${newDay.map(x => stk(x[0] - 1, x[1], x[2], 'pop')).join('')}</div>` : ''}
     ${nd ? `<div class="meter" aria-label="Postęp do następnej naklejki dnia"><i style="width:${toNext}%"></i></div>` : ''}
-    <p class="hint">${nd ? `Naklejki dnia: ${got.length} z ${DAILY_N}. Do następnej („${esc(nd[2])}”) brakuje ${dayMissing(nd[0])} ${plPaw(dayMissing(nd[0]))}.` : 'Wszystkie naklejki dnia zebrane!'}</p>
+    <p class="hint">${nd ? `Naklejki dnia: ${got.length} z ${DAILY_N}.${newDay.length || one ? '' : ` Do następnej („${esc(nd[2])}”) brakuje ${dayMissing(nd[0])} ${plPaw(dayMissing(nd[0]))}.`}` : 'Wszystkie naklejki dnia zebrane!'}</p>
     ${one ? `<div class="newst"><p>${kind}</p>${stk(0, one[1], one[2], 'pop')}${more ? `<p class="hint">Następna czeka po kolejnym ćwiczeniu!</p>` : ''}</div>` : ''}
-    <p class="hint">Dziś razem: <b>${todayPaws()}</b> ${plPaw(todayPaws())}</p>
+    ${newDay.length || one ? '' : `<p class="hint">Dziś razem: <b>${todayPaws()}</b> ${plPaw(todayPaws())}</p>`}
     <div class="row"><button class="big wash play" data-act="play" data-id="${esc(id)}">Jeszcze raz</button>
     <button class="big wash next" data-act="go" data-to="level">Dalej</button></div></section>`;
   if (first) Math.random() < .4 ? say('Brawo! Dobra robota!', 'end-good') : praise().say();
