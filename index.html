@@ -310,6 +310,33 @@ body{background:var(--paper)}
 /* speech bubble for the dog's instructions */
 .instr p{border-image:url(ui/bubble.webp) 48 46 44 56 fill / 34px 34px 32px 44px stretch;padding:20px 26px 26px 38px;min-height:84px;display:flex;align-items:center}
 /* MÓW cue + paws + pointing hand */
+.hold{text-align:center;margin-top:14px}
+.secs{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.secs button{min-width:76px;padding:10px 18px;font:700 22px/1.2 "Kalam",sans-serif;color:#2b2623;background:#fff;border:2px solid #6f8494;border-radius:16px;box-shadow:0 5px 0 #c5d3dd;cursor:pointer;transition:transform .12s ease}
+.secs button[aria-pressed="true"]{background:#f8c3ca;border-color:#b96d77;box-shadow:0 5px 0 #e59aa4,0 0 12px rgba(240,150,165,.45)}
+.secs button:active:not(:disabled){transform:translateY(3px) scale(.98);box-shadow:0 2px 0 #c5d3dd}
+.secs button:disabled{opacity:.5;cursor:default}
+.count{font:700 64px/1.2 "Kalam",sans-serif;margin-top:8px}
+.dial{display:block;position:relative;width:170px;height:170px;margin:18px auto 0;padding:0;border:0;cursor:pointer;font-family:"Kalam",sans-serif;font-weight:700;background:url("ex/timer-badge.webp") center/contain no-repeat}
+.dial svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.dial .arc{fill:none;stroke:#f4908a;stroke-opacity:.9;stroke-width:15;stroke-linecap:round;opacity:0}
+.dial:disabled{opacity:1;cursor:default}
+.hold .count{position:absolute;inset:0;display:grid;place-items:center;margin:0;font-size:56px;line-height:1;color:#2b2623}
+.lift{text-align:center;margin-top:14px}
+.shaft{--fh:38px;position:relative;width:190px;margin:8px auto 0;border:3px solid #7fa8c9;border-radius:14px;overflow:hidden;background:#fff}
+.floor{height:var(--fh);display:flex;align-items:center;padding-left:14px;border-top:1px dashed #b9cfe0;font:700 20px "Kalam",sans-serif}
+.floor:first-child{border-top:0}
+.floor.goal{background:var(--pink)}
+.cabin{position:absolute;right:14px;bottom:0;width:70px;height:var(--fh);display:flex;justify-content:center;background:#fdf3d2;border:2px solid #7fa8c9;border-radius:8px;transition:transform .8s ease-in-out}
+.cabin img{height:100%;width:auto}
+.paint{text-align:center;margin-top:14px}.paint p{font:700 24px "Kalam",sans-serif;margin:0 0 6px}.paint svg{width:min(300px,80vw);height:auto}
+.paw[style*="--c"].on svg{fill:var(--c)}
+.notes{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:50}
+.notes i{position:absolute;top:100%;font-style:normal;animation:noteup linear infinite}
+@keyframes noteup{0%{transform:translate(0,0) rotate(-12deg)}25%{transform:translate(24px,-28vh) rotate(12deg)}50%{transform:translate(-18px,-56vh) rotate(-12deg)}75%{transform:translate(22px,-84vh) rotate(12deg)}100%{transform:translate(0,-112vh) rotate(-12deg)}}
+.paws.wait .paw:not(.on){opacity:.35;cursor:default}
+.feather{margin-top:14px;overflow:hidden;padding:26px 0;text-align:center}.feather svg{width:min(190px,50vw);height:auto}
+.candy{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:50}.candy img{position:absolute;top:0;width:min(170px,40vw);height:auto;filter:drop-shadow(0 6px 8px rgba(0,0,0,.2))}
 .pawrow{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:16px;flex-wrap:wrap}
 .pawrow .paws{margin:0}
 .mow{width:74px;height:auto;flex:none;pointer-events:none}
@@ -497,21 +524,24 @@ body.boy .meter i{background:linear-gradient(90deg,#b7d8f2,#7fb2e0)}
    warm-up → ear → (prep) → syllables → words: start / middle / end → clusters → phrases → sentences.
    words: [word, picture, position of the sound: 0 start / 1 middle / 2 end] */
 const NEUTRAL = [['kot','🐱'],['dom','🏠'],['banan','🍌'],['auto','🚗'],['jajko','🥚'],['panda','🐼'],['pingwin','🐧'],['jabłko','🍎'],['but','👟'],['małpa','🐵'],['kiwi','🥝']];
-/* warm-up pools: each session picks 4 at random, avoiding the ones used last time */
+/* warm-up exercises: each session picks 4, never-used ones first */
 const W_ = {
   kub:['Kubeczek','Zrób z języka kubeczek i unieś go do górnych ząbków.'], suf:['Malowanie sufitu','Czubkiem języka maluj podniebienie od ząbków do gardła i z powrotem.'],
   ryj:['Ryjek i uśmiech','Usta w ryjek, potem szeroki uśmiech. Na zmianę!'], kon:['Konik','Kląskaj językiem jak konik: kląp, kląp!'],
-  zab:['Liczenie ząbków','Dotknij językiem każdego górnego ząbka po kolei.'], plo:['Płotek','Zęby złączone, szeroki uśmiech. Widać płotek!'],
-  spi:['Język śpi na dole','Czubek języka chowa się za dolnymi ząbkami.'], wst:['Wąska wstążka','Wysuń wąski język i schowaj go.'],
-  wia:['Wiaterek','Dmuchaj wąskim strumieniem na piórko albo kartkę.'], tra:['Trampolina','Czubek języka skacze na górne i dolne ząbki, na zmianę.'],
+  zab:['Liczenie ząbków','Buzia szeroko otwarta. Dotykaj językiem górnych ząbków po kolei i licz. Zacznij od prawej strony i idź do lewej.'], plo:['Płotek','Zęby złączone, szeroki uśmiech. Widać płotek!'],
+  spi:['Język śpi na dole','Otwórz lekko buzię. Oprzyj czubek języka o dolne ząbki od środka. Niech język śpi. Wytrzymaj do zera.'], wst:['Wąska wstążka','Wysuń wąski język i schowaj go.'],
+  wia:['Wiaterek','Dmuchaj wąskim strumieniem, jak na piórko.'], tra:['Trampolina','Czubek języka skacze na górne i dolne ząbki, na zmianę.'],
   mlo:['Młoteczek','Czubek języka stuka w wałek za górnymi ząbkami.'], prz:['Przysysanie','Przyklej język do podniebienia i odklej go z kląśnięciem.'],
   fig:['Figury na suficie',''], par:['Parskanie','Parskaj jak konik: wargi luźne, mocno dmuchaj.'],
   nos:['Język do noska','Wysuń język i spróbuj dotknąć noska.'], liz:['Lizanie wargi','Oblizuj górną wargę jak po lodach.'],
-  lal:['Szybkie la-la','Powtarzaj szybko: la-la-la, buzia szeroko otwarta.'],
+  pio:['Piosenka la-la','Zaśpiewaj piosenkę „la-la-la-la” jak najszybciej. Buzia szeroko otwarta.'],
   wyp:['Pchamy płotek','Zęby złączone. Język mocno pcha ząbki od środka, jakby chciał je wypchnąć.'],
-  bie:['Biedronka','Czubkiem języka maluj kropki na podniebieniu, jak na biedronce.']
+  bie:['Biedronka','Czubkiem języka maluj kropki na podniebieniu, jak na biedronce.'],
+  mla:['Mlaskanie','Mlaskaj głośno, jak przy czymś pysznym.'], cuk:['Cukierek','Udawaj, że ssiesz cukierka.'],
+  ost:['Ostrzenie języka','Buzia szeroko otwarta. Ostrz czubek języka o górne ząbki.'], lzb:['Liczenie dolnych ząbków','Buzia szeroko otwarta. Dotykaj językiem dolnych ząbków po kolei i licz. Zacznij od lewej strony i idź do prawej.'],
+  trz:['Przyklejony język','Buzia szeroko otwarta. Przyklej cały język do podniebienia i wytrzymaj do zera.'],
+  win:['Winda','Przyklej język do podniebienia. Otwieraj i zamykaj buzię, nie odklejaj języka.']
 };
-const wl = k => k.split(' ').map(x => W_[x]);
 /* 'Figury na suficie' is ONE slot in every pool, so it comes at most once per session;
    when chosen it becomes one figure, a different one than last time */
 const FIGS = [['Kółka na suficie','Czubkiem języka rysuj kółka na podniebieniu.'],
@@ -521,13 +551,8 @@ function figure() {
   const last = store.get('lastFig', ''), pick = shuffle(FIGS.filter(f => f[0] !== last))[0];
   store.set('lastFig', pick[0]); return pick;
 }
-const WARM_SZ = wl('kub suf ryj kon zab mlo prz fig tra bie');
-const WARM = {
-  sz: WARM_SZ, cz: WARM_SZ, zh: WARM_SZ,
-  s: wl('plo spi wst wia ryj par zab wyp'),
-  r: wl('tra mlo prz fig suf par kon zab kub ryj bie'),
-  l: wl('mlo nos zab liz lal tra kon prz fig suf bie')
-};
+/* one warm-up for every sound: all exercises come up once before any comes back */
+const WARM = Object.values(W_);
 /* phrases & sentences: [text, picture]. 'ph:…' = scene pictures, emoji = word pictures */
 const SOUNDS = [
   { id:'r', label:'R', low:'r', ex:'ryba', em:'🐟',
@@ -541,7 +566,7 @@ const SOUNDS = [
     sentences:[['Robot ma radio.','📻'],['Kura ma pióra.','🐔'],['Baran je marchewkę.','🐏'],['Rafał ma rower.',''],['Mama kupiła ser i pomidory.','🍅'],['Rano Romek je racuchy.','🥞'],
                ['Korona leży na komodzie.','👑'],['Dinozaur ma ogon.','🦕'],['Rak ma duże szczypce.','🦞'],['Ola rysuje rakietę.','🚀'],['Marek ma czerwony motor.','🏍️'],['Robert lubi marchewkę.','🥕']],
     pairs:[[['rama','🖼️'],['lama','🦙']],[['kura','🐔'],['kula','🔮']]] },
-  { id:'rcl', label:'DR TR', sub:'zbitki z R', title:'Zbitki z R', warm:'r', low:'r', ex:'drabina', em:'🪜', clustersOnly:true,
+  { id:'rcl', label:'DR TR', sub:'zbitki z R', title:'Zbitki z R', low:'r', ex:'drabina', em:'🪜', clustersOnly:true,
     clusters:{
       DR:{ syl:['dra','dro','dru','dre','dry','adra','odro','udru','ydry'], words:[['drabina','🪜'],['wydra','🦦'],['wiadro','🪣'],['biedronka','🐞'],['adres','📮'],['kołdra','🛏️']] },
       TR:{ syl:['tra','tro','tru','tre','try','atra','otro'], words:[['trawa','🌿'],['trąbka','🎺'],['teatr','🎭'],['wiatr','🌬️'],['tramwaj','🚋'],['trójkąt','🔺']] },
@@ -737,7 +762,7 @@ const OVR = {"marchewka dla barana": "ph:marchewka-dla-barana", "rogaty baran": 
   if (Array.isArray(o) && typeof o[0] === 'string' && typeof o[1] === 'string' && Object.prototype.hasOwnProperty.call(OVR, o[0])) o[1] = OVR[o[0]];
   Object.values(o).forEach(ovr);
 })([SOUNDS, NEUTRAL]);
-const EXPIC = {"Kubeczek": ["kubeczek"], "Malowanie sufitu": ["malowanie-sufitu"], "Ryjek i uśmiech": ["ryjek", "usmiech"], "Konik": ["konik"], "Liczenie ząbków": ["liczenie-zabkow"], "Płotek": ["plotek"], "Język śpi na dole": ["jezyk-spi"], "Wąska wstążka": ["wstazka"], "Wiaterek": ["wiaterek"], "Trampolina": ["trampolina"], "Młoteczek": ["mloteczek"], "Przysysanie": ["przysysanie"], "Kółka na suficie": ["kolka"], "Kwadraty na suficie": ["kwadraty"], "Trójkąty na suficie": ["trojkaty"], "Pchamy płotek": ["pchamy-plotek"], "Biedronka": ["biedronka"], "Parskanie": ["parskanie"], "Język do noska": ["do-noska"], "Lizanie wargi": ["lizanie-wargi"], "Szybkie la-la": ["la-la"]};
+const EXPIC = {"Kubeczek": ["kubeczek"], "Malowanie sufitu": ["malowanie-sufitu"], "Ryjek i uśmiech": ["ryjek", "usmiech"], "Konik": ["konik"], "Liczenie ząbków": ["liczenie-zabkow"], "Płotek": ["plotek"], "Język śpi na dole": ["jezyk-spi"], "Wąska wstążka": ["wstazka"], "Wiaterek": ["wiaterek"], "Trampolina": ["trampolina"], "Młoteczek": ["mloteczek"], "Przysysanie": ["przysysanie"], "Kółka na suficie": ["kolka"], "Kwadraty na suficie": ["kwadraty"], "Trójkąty na suficie": ["trojkaty"], "Pchamy płotek": ["pchamy-plotek"], "Biedronka": ["biedronka"], "Parskanie": ["parskanie"], "Język do noska": ["do-noska"], "Lizanie wargi": ["lizanie-wargi"], "Piosenka la-la": ["piosenka"], "Mlaskanie": ["usmiech"], "Cukierek": ["ryjek"], "Ostrzenie języka": ["kubeczek"], "Liczenie dolnych ząbków": ["buzia-otwarta"], "Przyklejony język": ["przysysanie"], "Winda": ["przysysanie"]};
 const POS = ['na początku','w środku','na końcu'];
 /* the first five have recordings (audio/praise-0…4); add a file and its key to AUDIO to voice the others */
 const PRAISE = ['Brawo','Świetnie','Super','Doskonale','Ekstra','Pięknie','Fantastycznie','Wspaniała robota','Tak trzymaj','Rewelacja','Mistrzostwo','Ale super','Znakomicie','Hau, hau, brawo'];
@@ -759,9 +784,8 @@ function levels(s) {
   const L = [];
   const lv = (id, title, desc, acts) => { acts = acts.filter(Boolean); if (acts.length) L.push({ id, title, desc, acts }); };
   const syl = a => a.map(x => [x]);
-  const wk = s.warm || s.id;
   lv('warm', 'Rozgrzewka buzi', 'Co dzień inne ćwiczenia języka i warg.', [
-    WARM[wk] && { id:'warm', type:'warm', title:'Gimnastyka buzi', desc:'4 ćwiczenia, każde 10 razy — co dzień inne', items: WARM[wk], wk }]);
+    { id:'warm', type:'warm', title:'Gimnastyka buzi', desc:'4 ćwiczenia — co dzień inne', items: WARM }]);
   if (s.clustersOnly) {
     Object.entries(s.clusters).forEach(([k, c]) => lv('cl' + k, `Zbitka ${k}`, `${k}: sylaby, słowa i kostka.`, [
       { id:'cs', type:'rep', title:`${k}: sylaby`, desc: c.syl.slice(0, 3).join(', ') + '…', items: syl(c.syl) },
@@ -1065,7 +1089,7 @@ function speak(text, f = catF()) {
 /* say(): the device's Polish voice (key kept only to name the phrase) */
 /* Recorded voice (ElevenLabs or the author's own): audio/<key>-f.mp3 (Luna) / audio/<key>-m.mp3 (Lloyd).
    Only keys listed in AUDIO are played from files; everything else falls back to the device voice. */
-const AUDIO = new Set(['w-rozbrykana-lunaparda-f', 'w-rozowa-obroza-lunapardy-f', 'w-lunaparda-w-koronie-f', 'w-mokry-nos-lunapardy-f', 'w-lunaparda-ma-rozowy-rower-f', 'w-lunaparda-porwala-parowke-f', 'w-lunaparda-w-koronie-siedzi-na-tronie-f', 'w-lunaparda-je-marchewke-na-karuzeli-f', 'w-lunaparda-schowala-skarpetke-roberta-f', 'w-lunaparda-ryje-norke-w-ogrodku-f', 'w-robot-turla-pilke-a-lunaparda-aportuje-f', 'w-lunaparda-warczy-na-perkusje-f', 'w-lunaparda-gryzie-gruszke-f', 'w-lunaparda-kradnie-krakersa-f', 'w-lunaparda-bryka-po-trawie-f', 'w-lunaparda-drapie-drewniana-drabine-f', 'w-lunaparda-chrapie-jak-traktor-f', 'w-lunaparda-prosi-o-precelka-f', 'w-tra-ta-ta-i-ra-ra-ra-lunaparda-w-pilke-gra-f', 'w-lunaparda-maly-zuch-robi-w-domu-wielki-ruch-f', 'w-veronika-ma-rower-i-parasol-f', 'w-veronika-rano-karmi-rybki-f', 'w-veronika-rysuje-czerwona-rakiete-f', 'w-veronika-robi-sernik-z-rodzynkami-f', 'w-veronika-gra-w-ogrodzie-z-bratem-f', 'w-veronika-kroi-dla-brata-gruszke-f', 'w-dobra-veronika-karmi-krowke-trawa-f', 'w-renata-gra-w-warcaby-f', 'w-we-wtorek-jade-do-radomia-do-rodziny-brata-romka-f', 'w-darek-mieszka-w-warszawie-f', 'w-bronek-wrocil-wczoraj-wieczorem-bardzo-pozno-f', 'w-greta-gra-na-fortepianie-w-czwartek-jedzie-na-konkurs-f', 'w-w-co-bardziej-lubisz-grac-w-warcaby-bierki-czy-karty-f', 'w-marta-graczyk-ma-brata-sportowca-f', 'w-bartek-ukryl-prezent-dla-grazyny-f', 'w-w-pazdzierniku-jechalam-okropnym-mikrobusem-f', 'w-w-gorach-czesto-sa-ostre-zakrety-f', 'w-nie-lubie-potraw-z-krewetek-f', 'w-zrobilam-cytrynowy-krem-do-tortu-na-urodziny-bartka-f', 'w-na-strychu-w-starym-domu-grazyny-jest-skrytka-f', 'w-znam-dobrego-krawca-f', 'w-darek-ma-piekny-drewniany-kredens-f', 'w-w-garnku-gotuje-sie-gruby-groch-f', 'w-na-tej-fotografii-od-roberta-jest-granitowa-gora-f', 'w-gruba-ogrodniczka-sadzi-bratki-roze-i-storczyki-f', 'w-o-sciane-garazu-oparte-sa-ostre-grabie-f', 'w-w-grudniu-siostra-krysi-kupi-dobra-firmowa-pralke-f', 'w-lubie-chrupki-kukurydziane-frytki-i-mieso-z-grilla-f', 'w-w-zamrazalniku-mam-zamrozona-pietruszke-f', 'w-franek-przywiozl-z-francji-predkie-wrotki-f', 'w-grazyna-ma-zawroty-glowy-f', 'w-na-ogrodzeniu-siedzi-kraczaca-wrona-f', 'w-w-srode-franek-kupi-granatowy-rower-dla-mlodszego-brata-f', 'w-posrodku-zagrody-stoi-ogromna-krowa-f', 'w-bronka-dostala-od-karola-srebrna-broszke-f', 'w-w-tamtym-roku-byl-naprawde-srogi-grudzien-f', 'w-karolina-nazrywala-bratkow-dla-swojej-siostry-grazyny-f', 'w-zagraniczna-grupa-dostala-nagrode-za-znajomosc-zwiedzanego-terenu-f', 'w-w-cyrku-widzialem-pogromce-tygrysow-f', 'w-na-obiad-u-bronka-byla-grochowka-zrazy-marchewka-z-groszkiem-i-ziemniaki-f', 'w-dzieci-ogrodnika-beda-grac-w-trudna-gre-f', 'w-w-pracy-mam-ogrom-spraw-do-zrobienia-f', 'w-ogrod-darka-jest-ogrodzony-drewnianym-ogrodzeniem-f', 'w-grek-pogryzl-ogromna-gruszke-f', 'w-na-koncercie-piosenkarka-trzymala-gruby-mikrofon-f', 'choose-level-f', 'dice-f', 'end-good-f', 'find-cz-f', 'find-l-f', 'find-r-f', 'find-s-f', 'find-sz-f', 'find-zh-f', 'hello-f', 'hello-m', 'listen-f', 'pos-f', 'praise-0-f', 'praise-1-f', 'praise-2-f', 'praise-3-f', 'praise-4-f', 'rep-f', 'repeat-now-f', 'retry-f', 'warm-biedronka-f', 'warm-jezyk-do-noska-f', 'warm-jezyk-spi-na-dole-f', 'warm-kolka-na-suficie-f', 'warm-konik-f', 'warm-kubeczek-f', 'warm-kwadraty-na-suficie-f', 'warm-liczenie-zabkow-f', 'warm-lizanie-wargi-f', 'warm-malowanie-sufitu-f', 'warm-mloteczek-f', 'warm-parskanie-f', 'warm-pchamy-plotek-f', 'warm-plotek-f', 'warm-przysysanie-f', 'warm-ryjek-i-usmiech-f', 'warm-szybkie-la-la-f', 'warm-trampolina-f', 'warm-trojkaty-na-suficie-f', 'warm-waska-wstazka-f', 'warm-wiaterek-f', 'woof-f', 'woof-m', 'w-abrakadabra-f', 'w-adres-f', 'w-agrafka-f', 'w-agresja-f', 'w-agrest-f', 'w-agronom-f', 'w-akrobata-f', 'w-akryl-f', 'w-aktor-f', 'w-astronauta-f', 'w-bankrut-f', 'w-baran-f', 'w-biedronka-f', 'w-bobr-f', 'w-brama-f', 'w-bransoletka-f', 'w-brat-f', 'w-braz-f', 'w-brew-f', 'w-broda-f', 'w-brokul-f', 'w-brukselka-f', 'w-brykiet-f', 'w-bryla-f', 'w-buraki-f', 'w-cukier-f', 'w-dekret-f', 'w-dinozaur-f', 'w-dobranoc-f', 'w-doktor-f', 'w-drabina-f', 'w-drapak-f', 'w-dres-f', 'w-drewno-f', 'w-drob-f', 'w-droga-f', 'w-drogowskaz-f', 'w-dromader-f', 'w-drut-f', 'w-druzyna-f', 'w-dwukropek-f', 'w-dygresja-f', 'w-ekran-f', 'w-emigrant-f', 'w-fotograf-f', 'w-gangrena-f', 'w-garnek-f', 'w-geografia-f', 'w-gora-f', 'w-grabie-f', 'w-grafit-f', 'w-grahamka-f', 'w-gramofon-f', 'w-granat-f', 'w-grejpfrut-f', 'w-grill-f', 'w-groch-f', 'w-grom-f', 'w-grosz-f', 'w-grota-f', 'w-grudzien-f', 'w-gruszka-f', 'w-grypa-f', 'w-herbata-f', 'w-hydrant-f', 'w-igraszki-f', 'w-iskra-f', 'w-jezioro-f', 'w-kabriolet-f', 'w-kadra-f', 'w-kalafior-f', 'w-kamera-f', 'w-kanarek-f', 'w-kangur-f', 'w-kaptur-f', 'w-karuzela-f', 'w-kefir-f', 'w-kilogram-f', 'w-kobra-f', 'w-koldra-f', 'w-kolor-f', 'w-komputer-f', 'w-kongres-f', 'w-korale-f', 'w-korona-f', 'w-krab-f', 'w-kraj-f', 'w-kran-f', 'w-krasnal-f', 'w-kreda-f', 'w-kredki-f', 'w-krem-f', 'w-kret-f', 'w-krewetka-f', 'w-krokodyl-f', 'w-krokus-f', 'w-kropka-f', 'w-kropla-f', 'w-krowa-f', 'w-kruk-f', 'w-kryjowka-f', 'w-kubraczek-f', 'w-kula-f', 'w-kura-f', 'w-lama-f', 'w-litr-f', 'w-madrala-f', 'w-makrela-f', 'w-marchewka-f', 'w-metr-f', 'w-migrena-f', 'w-mikrob-f', 'w-mikrofon-f', 'w-modraszek-f', 'w-morela-f', 'w-motor-f', 'w-muchomor-f', 'w-mur-f', 'w-nagroda-f', 'w-nakretka-f', 'w-nora-f', 'w-odkrywca-f', 'w-ogrod-f', 'w-ogrodnik-f', 'w-ogryzek-f', 'w-okres-f', 'w-okret-f', 'w-okruch-f', 'w-papier-f', 'w-parasol-f', 'w-pazur-f', 'w-pietro-f', 'w-piornik-f', 'w-pogrom-f', 'w-pokrowiec-f', 'w-pokrywka-f', 'w-pomidor-f', 'w-rabarbar-f', 'w-racuchy-f', 'w-radio-f', 'w-rak-f', 'w-rakieta-f', 'w-rama-f', 'w-reka-f', 'w-rekin-f', 'w-rekrut-f', 'w-renifer-f', 'w-robak-f', 'w-robot-f', 'w-rodzynki-f', 'w-rogal-f', 'w-rogi-f', 'w-rondel-f', 'w-ropucha-f', 'w-rower-f', 'w-rumianek-f', 'w-rura-f', 'w-ryba-f', 'w-segregacja-f', 'w-sekret-f', 'w-ser-f', 'w-skrawek-f', 'w-skron-f', 'w-skrytka-f', 'w-srebro-f', 'w-stokrotka-f', 'w-strazak-f', 'w-strus-f', 'w-sweter-f', 'w-tapir-f', 'w-teatr-f', 'w-telegram-f', 'w-torba-f', 'w-trabka-f', 'w-traktor-f', 'w-trampolina-f', 'w-tramwaj-f', 'w-tratwa-f', 'w-trawa-f', 'w-trener-f', 'w-trojkat-f', 'w-trolejbus-f', 'w-tron-f', 'w-truskawka-f', 'w-tygrys-f', 'w-tygrysek-f', 'w-ukrop-f', 'w-wiadro-f', 'w-wiatr-f', 'w-wiatrak-f', 'w-wiewiorka-f', 'w-wydra-f', 'w-wykret-f', 'w-zadra-f', 'w-zagroda-f', 'w-zakret-f', 'w-zaskroniec-f', 'w-zebra-f', 'w-zebranie-f', 'w-zgraja-f', 'w-zgroza-f', 'w-zgryz-f', 'w-zubr-f', 'w-muszla-f', 'w-myszka-f', 'w-szachy-f', 'w-szafa-f', 'w-szalik-f', 'w-szampon-f', 'w-szarlotka-f', 'w-szczoteczka-f', 'w-szelki-f', 'w-szeryf-f', 'w-szkielet-f', 'w-szklanka-f', 'w-szkola-f', 'w-szop-f', 'w-szparagi-f', 'w-szpilka-f', 'w-szpinak-f', 'w-szuflada-f', 'w-szyba-f', 'w-szyja-f', 'w-szynka-f', 'w-szyszka-f', 'w-czeresnie-f', 'w-czwartek-f', 'w-kurczak-f', 'w-obrus-f', 'w-pieczarka-f', 'w-pioropusz-f', 'w-syrena-f', 'w-trebacz-f', 'w-latarka-f', 'w-oracz-f', 'w-pozar-f', 'w-rogacz-f', 'w-roza-f', 'w-zarowka-f', 'w-zuraw-f', 'w-zurek-f', 'w-zyrafa-f', 'w-zyrandol-f', 'w-balon-f', 'w-baran-je-marchewke-f', 'w-dinozaur-ma-ogon-f', 'w-doktor-ma-kolorowy-parasol-f', 'w-drewniana-tratwa-f', 'w-drobny-druk-f', 'w-droga-drabina-f', 'w-duzy-kangur-f', 'w-ewa-spi-pod-koldra-f', 'w-glodna-wydra-f', 'w-glosna-trabka-f', 'w-gra-f', 'w-gracz-f', 'w-grubas-grabi-trawe-w-ogrodzie-krystyny-f', 'w-gruszka-w-trawie-f', 'w-kaktus-f', 'w-kalosz-f', 'w-kanarek-siedzi-na-karuzeli-f', 'w-koala-f', 'w-koldra-w-kwiaty-f', 'w-kolorowy-parasol-f', 'w-korona-lezy-na-komodzie-f', 'w-krawcowa-ma-koldre-w-granatowe-groszki-f', 'w-kret-kopie-w-trawie-f', 'w-kura-ma-piora-f', 'w-ladna-biedronka-f', 'w-madry-brat-f', 'w-mama-kupila-ser-i-pomidory-f', 'w-mama-kupila-wiadro-f', 'w-mama-nosi-czerwony-sweter-f', 'w-marek-ma-czerwony-motor-f', 'w-marsz-f', 'w-motyl-f', 'w-nora-robaka-f', 'w-ola-rysuje-rakiete-f', 'w-po-oknie-chodzi-biedronka-f', 'w-puste-wiadro-f', 'w-puszka-f', 'w-rafal-ma-rower-f', 'w-rak-ma-duze-szczypce-f', 'w-rano-romek-je-racuchy-f', 'w-rekin-ma-duze-zeby-f', 'w-renifer-ma-rogi-f', 'w-robak-mieszka-pod-kora-f', 'w-robert-lubi-marchewke-f', 'w-robot-ma-radio-f', 'w-rogal-z-serem-f', 'w-romek-jedzie-na-rowerze-f', 'w-ruda-wiewiorka-f', 'w-rzeka-plynie-wydra-f', 'w-sarna-f', 'w-serce-f', 'w-sowa-f', 'w-strazak-stoi-przy-drabinie-f', 'w-strus-i-krab-f', 'w-tata-spotkal-podroznika-f', 'w-tramwaj-na-przystanku-f', 'w-wiadro-pudru-f', 'w-wiewiorka-je-orzechy-f', 'w-zielona-trawa-f', 'w-arkusz-f', 'w-cieply-sweter-f', 'w-czarodziej-f', 'w-czarodziejka-f', 'w-czarownica-f', 'w-czerwiec-f', 'w-czerwony-motor-f', 'w-czerwony-pomidor-f', 'w-duzy-dinozaur-f', 'w-koral-f', 'w-marchewka-dla-barana-f', 'w-paszport-f', 'w-racuchy-na-obiad-f', 'w-raczka-f', 'w-radosny-robot-f', 'w-robot-i-rakieta-f', 'w-rogaty-baran-f', 'w-rower-romka-f', 'w-ruda-kura-f', 'w-rudy-rak-f', 'w-rudy-renifer-f', 'w-stare-radio-f', 'w-zolty-ser-f', 'w-afisz-f', 'w-babcia-piecze-szarlotke-f', 'w-basia-myje-szybe-f', 'w-daszek-f', 'w-deszcz-f', 'w-goracy-gulasz-f', 'w-gulasz-f', 'w-kabel-f', 'w-kalosze-stoja-w-koszu-f', 'w-kapelusz-f', 'w-kapelusz-i-kalosze-f', 'w-kasa-f', 'w-kasza-f', 'w-kaszel-f', 'w-kasztan-f', 'w-kasztan-w-kieszeni-f', 'w-kasztany-leza-w-koszyku-f', 'w-kieszen-f', 'w-klawisz-f', 'w-kleszcz-f', 'w-kos-f', 'w-kosz-f', 'w-koszula-f', 'w-koszyk-f', 'w-leszcz-f', 'w-listonosz-f', 'w-listonosz-puka-do-drzwi-f', 'w-listonosz-w-plaszczu-f', 'w-lyzka-f', 'w-maszyna-f', 'w-mateusz-f', 'w-mateusz-ma-szelki-f', 'w-mieciutka-poduszka-f', 'w-miska-f', 'w-muszelka-f', 'w-muszla-na-plazy-f', 'w-mysz-f', 'w-myszka-ma-szczoteczke-f', 'w-myszka-spi-w-szufladzie-f', 'w-myszka-szuka-kaszy-f', 'w-myszka-w-koszu-f', 'w-nasza-szkola-f', 'w-naszyjnik-f', 'w-nozyk-f', 'w-pada-deszcz-f', 'w-pasztet-f', 'w-placz-f', 'w-plaszcz-f', 'w-plusz-f', 'w-pluszak-f', 'w-pluszak-spi-na-poduszce-f', 'w-pluszowy-ptaszek-f', 'w-poduszka-f', 'w-ptaszek-f', 'w-ptaszek-siedzi-na-daszku-f', 'w-puszka-groszku-f', 'w-szachy-dziadka-f', 'w-szampon-dla-myszy-f', 'w-szara-szafa-f', 'w-szary-szalik-f', 'w-szczoteczka-szymona-f', 'w-szeroka-szyba-f', 'w-szeryf-ma-kapelusz-f', 'w-szklanka-kakao-f', 'w-szop-szuka-szyszki-f', 'w-szymek-gra-w-szachy-f', 'w-szymon-ma-szary-szalik-f', 'w-szynka-i-szpinak-f', 'w-szyszka-w-koszyku-f', 'w-tata-nosi-kapelusz-f', 'w-tomasz-f', 'w-tomasz-pije-ze-szklanki-f', 'w-tusz-f', 'w-uszy-f', 'w-w-koszu-lezy-muszla-f', 'w-w-szafie-wisi-koszula-f', 'w-wieszak-f', 'w-wieszak-na-kapelusz-f', 'w-wieza-f', 'w-zelki-f', 'w-ala-ma-sanki-f', 'w-ananas-f', 'w-atlas-f', 'w-autobus-f', 'w-basen-f', 'w-bigos-f', 'w-fasola-f', 'w-globus-f', 'w-glos-f', 'w-kaczka-f', 'w-kaktus-stoi-na-oknie-f', 'w-kapusta-f', 'w-kapusta-w-misce-f', 'w-kask-f', 'w-kielbasa-f', 'w-klos-f', 'w-kokos-f', 'w-kokos-i-ananas-f', 'w-kompas-f', 'w-kompas-i-globus-f', 'w-kopacz-f', 'w-kosa-f', 'w-kosmonauta-f', 'w-kosmonauta-leci-w-kosmos-f', 'w-kosmonauta-w-kosmosie-f', 'w-kosmos-f', 'w-kostka-f', 'w-kostka-masla-f', 'w-las-f', 'w-lis-f', 'w-lis-ma-dlugi-ogon-f', 'w-lisek-f', 'w-lisek-ma-maske-f', 'w-list-f', 'w-lotnisko-f', 'w-maly-nos-f', 'w-maska-f', 'w-maslo-f', 'w-maslo-jest-na-stole-f', 'w-mops-f', 'w-mops-ma-maly-nosek-f', 'w-nos-f', 'w-nosek-f', 'w-nosek-lisa-f', 'w-nowy-autobus-f', 'w-osa-f', 'w-osa-lata-nad-kapusta-f', 'w-pas-f', 'w-pasek-f', 'w-pasek-i-maska-f', 'w-pestka-f', 'w-piasek-f', 'w-piasek-w-sandalach-f', 'w-pies-f', 'w-pies-je-ananasa-f', 'w-pies-ma-nos-f', 'w-pies-saby-f', 'w-pisanka-f', 'w-sabina-nosi-sukienke-f', 'w-sabina-pije-sok-f', 'w-sad-f', 'w-salata-f', 'w-salata-i-ser-f', 'w-samochod-f', 'w-samolot-f', 'w-samolot-leci-nad-lasem-f', 'w-samolot-w-chmurach-f', 'w-sandaly-f', 'w-sanie-f', 'w-sanie-i-sarna-f', 'w-sanki-f', 'w-sanki-i-kask-f', 'w-sarna-stoi-w-sadzie-f', 'w-slodki-sok-f', 'w-slony-sos-f', 'w-smok-f', 'w-smok-ma-sanki-f', 'w-smok-w-sadzie-f', 'w-sobota-f', 'w-sok-f', 'w-sol-f', 'w-sos-f', 'w-sos-jest-slony-f', 'w-sosna-f', 'w-sowa-i-lis-f', 'w-sowa-lata-noca-f', 'w-sukienka-f', 'w-sukienka-sabiny-f', 'w-sum-f', 'w-syrena-plywa-w-basenie-f', 'w-tata-ma-kompas-f', 'w-tenis-f', 'w-w-sobote-jemy-bigos-f', 'w-wioslo-f', 'w-wlos-f', 'w-babcia-gotuje-zurek-f', 'w-bajgiel-f', 'w-bazant-chodzi-po-lace-f', 'w-bazant-f', 'w-beczka-f', 'w-burza-f', 'w-burza-nad-morzem-f', 'w-dlugie-rzesy-f', 'w-duza-zyrafa-f', 'w-filizanka-f', 'w-jarzebina-f', 'w-jezyk-f', 'w-jezyk-spi-pod-lisciem-f', 'w-jezyny-f', 'w-kaluza-f', 'w-kaluza-na-drodze-f', 'w-korzen-f', 'w-kozuch-f', 'w-lalka-f', 'w-lezak-f', 'w-lezak-na-plazy-f', 'w-lizak-f', 'w-lyzka-i-nozyczki-f', 'w-lyzwy-f', 'w-maly-jezyk-f', 'w-mama-prasuje-zelazkiem-f', 'w-melon-f', 'w-morze-f', 'w-na-plazy-stoi-lezak-f', 'w-na-rozy-siedzi-zuk-f', 'w-nad-morzem-jest-burza-f', 'w-nozyczki-f', 'w-ola-je-zelki-f', 'w-orzech-f', 'w-plaza-f', 'w-polana-f', 'w-roza-w-wazonie-f', 'w-rzeka-f', 'w-rzeka-jest-szeroka-f', 'w-rzepa-f', 'w-rzesy-f', 'w-rzodkiewka-f', 'w-rzodkiewka-i-rzepa-f', 'w-slodkie-jezyny-f', 'w-wazka-f', 'w-wazka-lata-nad-woda-f', 'w-wazka-nad-rzeka-f', 'w-wegiel-f', 'w-wieza-z-klockow-f', 'w-zaba-f', 'w-zaba-skacze-do-wody-f', 'w-zaba-wskoczyla-do-kaluzy-f', 'w-zagiel-f', 'w-zaglowka-f', 'w-zaglowka-na-morzu-f', 'w-zaglowka-plynie-po-morzu-f', 'w-zarowka-swieci-f', 'w-zelazko-f', 'w-zelazko-mamy-f', 'w-zeton-f', 'w-zima-jezdzimy-na-lyzwach-f', 'w-zmija-f', 'w-zmija-lezy-w-trawie-f', 'w-zoladz-f', 'w-zoladz-lezy-pod-debem-f', 'w-zolta-zaba-f', 'w-zolta-zarowka-f', 'w-zolte-zelki-f', 'w-zolty-zonkil-f', 'w-zolw-f', 'w-zolw-i-zuk-f', 'w-zolw-je-salate-f', 'w-zonkil-f', 'w-zuk-f', 'w-zuraw-ma-dlugie-nogi-f', 'w-zurek-z-jajkiem-f', 'w-zyrafa-je-liscie-f', 'w-ala-ma-latawiec-f', 'w-ala-ma-medal-f', 'w-auto-f', 'w-bal-f', 'w-biala-lilia-f', 'w-cebula-f', 'w-delfin-f', 'w-delfin-i-pelikan-f', 'w-delfin-lubi-plywac-f', 'w-fotel-f', 'w-hotel-f', 'w-jelen-f', 'w-jelen-stoi-na-polanie-f', 'w-kafel-f', 'w-koala-je-liscie-f', 'w-koala-na-drzewie-f', 'w-kolano-f', 'w-kolejka-f', 'w-kolejka-jedzie-do-lasu-f', 'w-lalka-lezy-na-fotelu-f', 'w-lalka-ma-lilie-f', 'w-lalka-ola-f', 'w-lampa-f', 'w-lampa-leona-f', 'w-lampa-stoi-na-stole-f', 'w-latawiec-ali-f', 'w-latawiec-f', 'w-lato-f', 'w-lemoniada-f', 'w-lena-ma-list-f', 'w-lena-pije-mleko-f', 'w-leon-ma-lizaka-f', 'w-lew-f', 'w-lew-lubi-lody-f', 'w-lilia-f', 'w-limonka-f', 'w-lina-f', 'w-lis-i-lew-f', 'w-lis-lubi-las-f', 'w-list-do-leny-f', 'w-lizak-dla-leny-f', 'w-lodowka-f', 'w-lody-f', 'w-lody-malinowe-f', 'w-lokomotywa-f', 'w-lokomotywa-i-kolejka-f', 'w-lupa-f', 'w-malina-f', 'w-malina-i-melon-f', 'w-maly-lew-f', 'w-mebel-f', 'w-medal-f', 'w-medal-leona-f', 'w-model-f', 'w-mol-f', 'w-motyl-lata-nad-laka-f', 'w-motyl-na-kwiatku-f', 'w-niebieski-balon-f', 'w-nowy-fotel-f', 'w-ola-lubi-maliny-f', 'w-ola-ma-balon-f', 'w-oliwki-f', 'w-pedzel-f', 'w-pelikan-f', 'w-pelikan-ma-dlugi-dziob-f', 'w-pilot-f', 'w-pilot-i-walizka-f', 'w-pilot-ma-walizke-f', 'w-pomelo-f', 'w-pudel-f', 'w-pudel-lezy-na-fotelu-f', 'w-telefon-f', 'w-telefon-lili-f', 'w-tulipan-f', 'w-tunel-f', 'w-ulica-f', 'w-walizka-f', 'w-zielona-limonka-f', 'w-agrafka-na-pokrowcu-f', 'w-akrobata-na-fotografii-f', 'w-banan-f', 'w-brat-ma-brazowy-kabriolet-f', 'w-but-f', 'w-do-grecji-jechalam-predkim-mikrobusem-f', 'w-dom-f', 'w-emigrant-na-okrecie-f', 'w-gracjan-sprawil-krysi-ogromna-przykrosc-f', 'w-grazyna-i-krystyna-gotuja-ogromny-groch-f', 'w-greczynka-z-mokradel-ma-grype-f', 'w-grek-gryzie-okropna-bulke-grahamke-f', 'w-grekowi-spodobala-sie-corka-krawca-z-krakowa-f', 'w-jablko-f', 'w-jajko-f', 'w-kacper-pokroil-krewetki-na-salatke-f', 'w-kilogram-winogron-f', 'w-kiwi-f', 'w-kot-f', 'w-krasnal-ma-kredki-f', 'w-kredki-krysi-f', 'w-kret-w-kryjowce-f', 'w-krysia-pokolorowala-krowe-na-granatowo-f', 'w-malpa-f', 'w-mikroby-pod-mikroskopem-f', 'w-mokry-bobr-f', 'w-na-ekranie-widac-akrobatke-niosaca-gramofon-f', 'w-nakruszenie-okruchami-f', 'w-niedyskretny-biograf-f', 'w-odkrycie-sekretu-f', 'w-ogrom-okrucienstwa-f', 'w-okragla-pokrywka-f', 'w-panda-f', 'w-pingwin-f', 'w-pogromca-tygrysow-f', 'w-pokretlo-agregatu-f', 'w-stokrotki-w-ogrodzie-f', 'w-tygrys-w-ogrodzie-f', 'w-ukrainski-imigrant-f', 'w-w-grabowie-w-ogrodzie-kramarza-rosna-krokusy-f', 'w-w-kredensie-leza-kredki-gracji-f', 'w-w-naszym-ogrodku-mieszka-krecik-f', 'w-wygrana-nagroda-f', 'w-zagraniczny-kongresmen-f', 'w-zebra-i-kobra-f', 'w-zielony-krokodyl-f', 'w-badacz-f', 'w-bicz-f', 'w-biegacz-f', 'w-boczek-f', 'w-buleczka-f', 'w-car-f', 'w-czajka-f', 'w-czajnik-f', 'w-czapeczka-f', 'w-czapka-f', 'w-czapla-f', 'w-czar-f', 'w-czas-f', 'w-czekolada-f', 'w-czolg-f', 'w-czolno-f', 'w-czolo-f', 'w-czosnek-f', 'w-czubek-f', 'w-czulki-f', 'w-czytanka-f', 'w-kaszka-f', 'w-klucz-f', 'w-kluczyk-f', 'w-kolacz-f', 'w-kubeczek-f', 'w-liczydlo-f', 'w-mecz-f', 'w-miecz-f', 'w-miseczka-f', 'w-mleczko-f', 'w-oczy-f', 'w-odkurzacz-f', 'w-paczek-f', 'w-paczka-f', 'w-plywacz-f', 'w-puchacz-f', 'w-skoczek-f', 'w-sloneczko-f', 'w-smycz-f', 'w-spawacz-f', 'w-tecza-f', 'w-teczka-f', 'w-tkacz-f', 'w-uczen-f', 'w-wspinacz-f', 'w-czarna-czapka-f', 'w-czarna-czapla-f', 'w-czarownica-na-miotle-f', 'w-czerwone-czeresnie-f', 'w-czerwony-czolg-f', 'w-czosnek-i-pieczarki-f', 'w-czubek-nosa-f', 'w-duza-paczka-f', 'w-goracy-czajnik-f', 'w-kaczka-w-beczce-f', 'w-kluczyk-do-teczki-f', 'w-kurczak-i-boczek-f', 'w-madry-czarodziej-f', 'w-mecz-w-sobote-f', 'w-mleczko-w-kubeczku-f', 'w-paczek-z-czekolada-f', 'w-sloneczko-w-czerwcu-f', 'w-tecza-nad-laka-f', 'w-uczen-z-teczka-f', 'w-zloty-klucz-f', 'w-biegacz-wygral-mecz-f', 'w-czajnik-stoi-na-kuchence-f', 'w-czapla-stoi-w-wodzie-f', 'w-czarodziej-ma-czapke-f', 'w-czarownica-ma-kota-f', 'w-kaczka-czeka-nad-woda-f', 'w-kuba-je-czeresnie-f', 'w-kuba-ma-miecz-f', 'w-kurczak-je-ziarenka-f', 'w-mama-kroi-czosnek-f', 'w-mleczko-jest-w-kubeczku-f', 'w-nad-lasem-jest-tecza-f', 'w-ola-dostala-paczke-f', 'w-puchacz-czuwa-w-nocy-f', 'w-tata-ma-klucz-f', 'w-tata-wlacza-odkurzacz-f', 'w-tomek-je-paczek-f', 'w-trebacz-gra-na-trabce-f', 'w-uczen-czyta-czytanke-f', 'w-w-czwartek-jemy-paczki-f']);
+const AUDIO = new Set(['w-rozbrykana-lunaparda-f', 'w-rozowa-obroza-lunapardy-f', 'w-lunaparda-w-koronie-f', 'w-mokry-nos-lunapardy-f', 'w-lunaparda-ma-rozowy-rower-f', 'w-lunaparda-porwala-parowke-f', 'w-lunaparda-w-koronie-siedzi-na-tronie-f', 'w-lunaparda-je-marchewke-na-karuzeli-f', 'w-lunaparda-schowala-skarpetke-roberta-f', 'w-lunaparda-ryje-norke-w-ogrodku-f', 'w-robot-turla-pilke-a-lunaparda-aportuje-f', 'w-lunaparda-warczy-na-perkusje-f', 'w-lunaparda-gryzie-gruszke-f', 'w-lunaparda-kradnie-krakersa-f', 'w-lunaparda-bryka-po-trawie-f', 'w-lunaparda-drapie-drewniana-drabine-f', 'w-lunaparda-chrapie-jak-traktor-f', 'w-lunaparda-prosi-o-precelka-f', 'w-tra-ta-ta-i-ra-ra-ra-lunaparda-w-pilke-gra-f', 'w-lunaparda-maly-zuch-robi-w-domu-wielki-ruch-f', 'w-veronika-ma-rower-i-parasol-f', 'w-veronika-rano-karmi-rybki-f', 'w-veronika-rysuje-czerwona-rakiete-f', 'w-veronika-robi-sernik-z-rodzynkami-f', 'w-veronika-gra-w-ogrodzie-z-bratem-f', 'w-veronika-kroi-dla-brata-gruszke-f', 'w-dobra-veronika-karmi-krowke-trawa-f', 'w-renata-gra-w-warcaby-f', 'w-we-wtorek-jade-do-radomia-do-rodziny-brata-romka-f', 'w-darek-mieszka-w-warszawie-f', 'w-bronek-wrocil-wczoraj-wieczorem-bardzo-pozno-f', 'w-greta-gra-na-fortepianie-w-czwartek-jedzie-na-konkurs-f', 'w-w-co-bardziej-lubisz-grac-w-warcaby-bierki-czy-karty-f', 'w-marta-graczyk-ma-brata-sportowca-f', 'w-bartek-ukryl-prezent-dla-grazyny-f', 'w-w-pazdzierniku-jechalam-okropnym-mikrobusem-f', 'w-w-gorach-czesto-sa-ostre-zakrety-f', 'w-nie-lubie-potraw-z-krewetek-f', 'w-zrobilam-cytrynowy-krem-do-tortu-na-urodziny-bartka-f', 'w-na-strychu-w-starym-domu-grazyny-jest-skrytka-f', 'w-znam-dobrego-krawca-f', 'w-darek-ma-piekny-drewniany-kredens-f', 'w-w-garnku-gotuje-sie-gruby-groch-f', 'w-na-tej-fotografii-od-roberta-jest-granitowa-gora-f', 'w-gruba-ogrodniczka-sadzi-bratki-roze-i-storczyki-f', 'w-o-sciane-garazu-oparte-sa-ostre-grabie-f', 'w-w-grudniu-siostra-krysi-kupi-dobra-firmowa-pralke-f', 'w-lubie-chrupki-kukurydziane-frytki-i-mieso-z-grilla-f', 'w-w-zamrazalniku-mam-zamrozona-pietruszke-f', 'w-franek-przywiozl-z-francji-predkie-wrotki-f', 'w-grazyna-ma-zawroty-glowy-f', 'w-na-ogrodzeniu-siedzi-kraczaca-wrona-f', 'w-w-srode-franek-kupi-granatowy-rower-dla-mlodszego-brata-f', 'w-posrodku-zagrody-stoi-ogromna-krowa-f', 'w-bronka-dostala-od-karola-srebrna-broszke-f', 'w-w-tamtym-roku-byl-naprawde-srogi-grudzien-f', 'w-karolina-nazrywala-bratkow-dla-swojej-siostry-grazyny-f', 'w-zagraniczna-grupa-dostala-nagrode-za-znajomosc-zwiedzanego-terenu-f', 'w-w-cyrku-widzialem-pogromce-tygrysow-f', 'w-na-obiad-u-bronka-byla-grochowka-zrazy-marchewka-z-groszkiem-i-ziemniaki-f', 'w-dzieci-ogrodnika-beda-grac-w-trudna-gre-f', 'w-w-pracy-mam-ogrom-spraw-do-zrobienia-f', 'w-ogrod-darka-jest-ogrodzony-drewnianym-ogrodzeniem-f', 'w-grek-pogryzl-ogromna-gruszke-f', 'w-na-koncercie-piosenkarka-trzymala-gruby-mikrofon-f', 'choose-level-f', 'dice-f', 'end-good-f', 'find-cz-f', 'find-l-f', 'find-r-f', 'find-s-f', 'find-sz-f', 'find-zh-f', 'hello-f', 'hello-m', 'listen-f', 'pos-f', 'praise-0-f', 'praise-1-f', 'praise-2-f', 'praise-3-f', 'praise-4-f', 'rep-f', 'repeat-now-f', 'retry-f', 'warm-biedronka-f', 'warm-jezyk-do-noska-f', 'warm-kolka-na-suficie-f', 'warm-konik-f', 'warm-kubeczek-f', 'warm-kwadraty-na-suficie-f', 'warm-lizanie-wargi-f', 'warm-malowanie-sufitu-f', 'warm-mloteczek-f', 'warm-parskanie-f', 'warm-pchamy-plotek-f', 'warm-plotek-f', 'warm-przysysanie-f', 'warm-ryjek-i-usmiech-f', 'warm-trampolina-f', 'warm-trojkaty-na-suficie-f', 'warm-waska-wstazka-f', 'woof-f', 'woof-m', 'w-abrakadabra-f', 'w-adres-f', 'w-agrafka-f', 'w-agresja-f', 'w-agrest-f', 'w-agronom-f', 'w-akrobata-f', 'w-akryl-f', 'w-aktor-f', 'w-astronauta-f', 'w-bankrut-f', 'w-baran-f', 'w-biedronka-f', 'w-bobr-f', 'w-brama-f', 'w-bransoletka-f', 'w-brat-f', 'w-braz-f', 'w-brew-f', 'w-broda-f', 'w-brokul-f', 'w-brukselka-f', 'w-brykiet-f', 'w-bryla-f', 'w-buraki-f', 'w-cukier-f', 'w-dekret-f', 'w-dinozaur-f', 'w-dobranoc-f', 'w-doktor-f', 'w-drabina-f', 'w-drapak-f', 'w-dres-f', 'w-drewno-f', 'w-drob-f', 'w-droga-f', 'w-drogowskaz-f', 'w-dromader-f', 'w-drut-f', 'w-druzyna-f', 'w-dwukropek-f', 'w-dygresja-f', 'w-ekran-f', 'w-emigrant-f', 'w-fotograf-f', 'w-gangrena-f', 'w-garnek-f', 'w-geografia-f', 'w-gora-f', 'w-grabie-f', 'w-grafit-f', 'w-grahamka-f', 'w-gramofon-f', 'w-granat-f', 'w-grejpfrut-f', 'w-grill-f', 'w-groch-f', 'w-grom-f', 'w-grosz-f', 'w-grota-f', 'w-grudzien-f', 'w-gruszka-f', 'w-grypa-f', 'w-herbata-f', 'w-hydrant-f', 'w-igraszki-f', 'w-iskra-f', 'w-jezioro-f', 'w-kabriolet-f', 'w-kadra-f', 'w-kalafior-f', 'w-kamera-f', 'w-kanarek-f', 'w-kangur-f', 'w-kaptur-f', 'w-karuzela-f', 'w-kefir-f', 'w-kilogram-f', 'w-kobra-f', 'w-koldra-f', 'w-kolor-f', 'w-komputer-f', 'w-kongres-f', 'w-korale-f', 'w-korona-f', 'w-krab-f', 'w-kraj-f', 'w-kran-f', 'w-krasnal-f', 'w-kreda-f', 'w-kredki-f', 'w-krem-f', 'w-kret-f', 'w-krewetka-f', 'w-krokodyl-f', 'w-krokus-f', 'w-kropka-f', 'w-kropla-f', 'w-krowa-f', 'w-kruk-f', 'w-kryjowka-f', 'w-kubraczek-f', 'w-kula-f', 'w-kura-f', 'w-lama-f', 'w-litr-f', 'w-madrala-f', 'w-makrela-f', 'w-marchewka-f', 'w-metr-f', 'w-migrena-f', 'w-mikrob-f', 'w-mikrofon-f', 'w-modraszek-f', 'w-morela-f', 'w-motor-f', 'w-muchomor-f', 'w-mur-f', 'w-nagroda-f', 'w-nakretka-f', 'w-nora-f', 'w-odkrywca-f', 'w-ogrod-f', 'w-ogrodnik-f', 'w-ogryzek-f', 'w-okres-f', 'w-okret-f', 'w-okruch-f', 'w-papier-f', 'w-parasol-f', 'w-pazur-f', 'w-pietro-f', 'w-piornik-f', 'w-pogrom-f', 'w-pokrowiec-f', 'w-pokrywka-f', 'w-pomidor-f', 'w-rabarbar-f', 'w-racuchy-f', 'w-radio-f', 'w-rak-f', 'w-rakieta-f', 'w-rama-f', 'w-reka-f', 'w-rekin-f', 'w-rekrut-f', 'w-renifer-f', 'w-robak-f', 'w-robot-f', 'w-rodzynki-f', 'w-rogal-f', 'w-rogi-f', 'w-rondel-f', 'w-ropucha-f', 'w-rower-f', 'w-rumianek-f', 'w-rura-f', 'w-ryba-f', 'w-segregacja-f', 'w-sekret-f', 'w-ser-f', 'w-skrawek-f', 'w-skron-f', 'w-skrytka-f', 'w-srebro-f', 'w-stokrotka-f', 'w-strazak-f', 'w-strus-f', 'w-sweter-f', 'w-tapir-f', 'w-teatr-f', 'w-telegram-f', 'w-torba-f', 'w-trabka-f', 'w-traktor-f', 'w-trampolina-f', 'w-tramwaj-f', 'w-tratwa-f', 'w-trawa-f', 'w-trener-f', 'w-trojkat-f', 'w-trolejbus-f', 'w-tron-f', 'w-truskawka-f', 'w-tygrys-f', 'w-tygrysek-f', 'w-ukrop-f', 'w-wiadro-f', 'w-wiatr-f', 'w-wiatrak-f', 'w-wiewiorka-f', 'w-wydra-f', 'w-wykret-f', 'w-zadra-f', 'w-zagroda-f', 'w-zakret-f', 'w-zaskroniec-f', 'w-zebra-f', 'w-zebranie-f', 'w-zgraja-f', 'w-zgroza-f', 'w-zgryz-f', 'w-zubr-f', 'w-muszla-f', 'w-myszka-f', 'w-szachy-f', 'w-szafa-f', 'w-szalik-f', 'w-szampon-f', 'w-szarlotka-f', 'w-szczoteczka-f', 'w-szelki-f', 'w-szeryf-f', 'w-szkielet-f', 'w-szklanka-f', 'w-szkola-f', 'w-szop-f', 'w-szparagi-f', 'w-szpilka-f', 'w-szpinak-f', 'w-szuflada-f', 'w-szyba-f', 'w-szyja-f', 'w-szynka-f', 'w-szyszka-f', 'w-czeresnie-f', 'w-czwartek-f', 'w-kurczak-f', 'w-obrus-f', 'w-pieczarka-f', 'w-pioropusz-f', 'w-syrena-f', 'w-trebacz-f', 'w-latarka-f', 'w-oracz-f', 'w-pozar-f', 'w-rogacz-f', 'w-roza-f', 'w-zarowka-f', 'w-zuraw-f', 'w-zurek-f', 'w-zyrafa-f', 'w-zyrandol-f', 'w-balon-f', 'w-baran-je-marchewke-f', 'w-dinozaur-ma-ogon-f', 'w-doktor-ma-kolorowy-parasol-f', 'w-drewniana-tratwa-f', 'w-drobny-druk-f', 'w-droga-drabina-f', 'w-duzy-kangur-f', 'w-ewa-spi-pod-koldra-f', 'w-glodna-wydra-f', 'w-glosna-trabka-f', 'w-gra-f', 'w-gracz-f', 'w-grubas-grabi-trawe-w-ogrodzie-krystyny-f', 'w-gruszka-w-trawie-f', 'w-kaktus-f', 'w-kalosz-f', 'w-kanarek-siedzi-na-karuzeli-f', 'w-koala-f', 'w-koldra-w-kwiaty-f', 'w-kolorowy-parasol-f', 'w-korona-lezy-na-komodzie-f', 'w-krawcowa-ma-koldre-w-granatowe-groszki-f', 'w-kret-kopie-w-trawie-f', 'w-kura-ma-piora-f', 'w-ladna-biedronka-f', 'w-madry-brat-f', 'w-mama-kupila-ser-i-pomidory-f', 'w-mama-kupila-wiadro-f', 'w-mama-nosi-czerwony-sweter-f', 'w-marek-ma-czerwony-motor-f', 'w-marsz-f', 'w-motyl-f', 'w-nora-robaka-f', 'w-ola-rysuje-rakiete-f', 'w-po-oknie-chodzi-biedronka-f', 'w-puste-wiadro-f', 'w-puszka-f', 'w-rafal-ma-rower-f', 'w-rak-ma-duze-szczypce-f', 'w-rano-romek-je-racuchy-f', 'w-rekin-ma-duze-zeby-f', 'w-renifer-ma-rogi-f', 'w-robak-mieszka-pod-kora-f', 'w-robert-lubi-marchewke-f', 'w-robot-ma-radio-f', 'w-rogal-z-serem-f', 'w-romek-jedzie-na-rowerze-f', 'w-ruda-wiewiorka-f', 'w-rzeka-plynie-wydra-f', 'w-sarna-f', 'w-serce-f', 'w-sowa-f', 'w-strazak-stoi-przy-drabinie-f', 'w-strus-i-krab-f', 'w-tata-spotkal-podroznika-f', 'w-tramwaj-na-przystanku-f', 'w-wiadro-pudru-f', 'w-wiewiorka-je-orzechy-f', 'w-zielona-trawa-f', 'w-arkusz-f', 'w-cieply-sweter-f', 'w-czarodziej-f', 'w-czarodziejka-f', 'w-czarownica-f', 'w-czerwiec-f', 'w-czerwony-motor-f', 'w-czerwony-pomidor-f', 'w-duzy-dinozaur-f', 'w-koral-f', 'w-marchewka-dla-barana-f', 'w-paszport-f', 'w-racuchy-na-obiad-f', 'w-raczka-f', 'w-radosny-robot-f', 'w-robot-i-rakieta-f', 'w-rogaty-baran-f', 'w-rower-romka-f', 'w-ruda-kura-f', 'w-rudy-rak-f', 'w-rudy-renifer-f', 'w-stare-radio-f', 'w-zolty-ser-f', 'w-afisz-f', 'w-babcia-piecze-szarlotke-f', 'w-basia-myje-szybe-f', 'w-daszek-f', 'w-deszcz-f', 'w-goracy-gulasz-f', 'w-gulasz-f', 'w-kabel-f', 'w-kalosze-stoja-w-koszu-f', 'w-kapelusz-f', 'w-kapelusz-i-kalosze-f', 'w-kasa-f', 'w-kasza-f', 'w-kaszel-f', 'w-kasztan-f', 'w-kasztan-w-kieszeni-f', 'w-kasztany-leza-w-koszyku-f', 'w-kieszen-f', 'w-klawisz-f', 'w-kleszcz-f', 'w-kos-f', 'w-kosz-f', 'w-koszula-f', 'w-koszyk-f', 'w-leszcz-f', 'w-listonosz-f', 'w-listonosz-puka-do-drzwi-f', 'w-listonosz-w-plaszczu-f', 'w-lyzka-f', 'w-maszyna-f', 'w-mateusz-f', 'w-mateusz-ma-szelki-f', 'w-mieciutka-poduszka-f', 'w-miska-f', 'w-muszelka-f', 'w-muszla-na-plazy-f', 'w-mysz-f', 'w-myszka-ma-szczoteczke-f', 'w-myszka-spi-w-szufladzie-f', 'w-myszka-szuka-kaszy-f', 'w-myszka-w-koszu-f', 'w-nasza-szkola-f', 'w-naszyjnik-f', 'w-nozyk-f', 'w-pada-deszcz-f', 'w-pasztet-f', 'w-placz-f', 'w-plaszcz-f', 'w-plusz-f', 'w-pluszak-f', 'w-pluszak-spi-na-poduszce-f', 'w-pluszowy-ptaszek-f', 'w-poduszka-f', 'w-ptaszek-f', 'w-ptaszek-siedzi-na-daszku-f', 'w-puszka-groszku-f', 'w-szachy-dziadka-f', 'w-szampon-dla-myszy-f', 'w-szara-szafa-f', 'w-szary-szalik-f', 'w-szczoteczka-szymona-f', 'w-szeroka-szyba-f', 'w-szeryf-ma-kapelusz-f', 'w-szklanka-kakao-f', 'w-szop-szuka-szyszki-f', 'w-szymek-gra-w-szachy-f', 'w-szymon-ma-szary-szalik-f', 'w-szynka-i-szpinak-f', 'w-szyszka-w-koszyku-f', 'w-tata-nosi-kapelusz-f', 'w-tomasz-f', 'w-tomasz-pije-ze-szklanki-f', 'w-tusz-f', 'w-uszy-f', 'w-w-koszu-lezy-muszla-f', 'w-w-szafie-wisi-koszula-f', 'w-wieszak-f', 'w-wieszak-na-kapelusz-f', 'w-wieza-f', 'w-zelki-f', 'w-ala-ma-sanki-f', 'w-ananas-f', 'w-atlas-f', 'w-autobus-f', 'w-basen-f', 'w-bigos-f', 'w-fasola-f', 'w-globus-f', 'w-glos-f', 'w-kaczka-f', 'w-kaktus-stoi-na-oknie-f', 'w-kapusta-f', 'w-kapusta-w-misce-f', 'w-kask-f', 'w-kielbasa-f', 'w-klos-f', 'w-kokos-f', 'w-kokos-i-ananas-f', 'w-kompas-f', 'w-kompas-i-globus-f', 'w-kopacz-f', 'w-kosa-f', 'w-kosmonauta-f', 'w-kosmonauta-leci-w-kosmos-f', 'w-kosmonauta-w-kosmosie-f', 'w-kosmos-f', 'w-kostka-f', 'w-kostka-masla-f', 'w-las-f', 'w-lis-f', 'w-lis-ma-dlugi-ogon-f', 'w-lisek-f', 'w-lisek-ma-maske-f', 'w-list-f', 'w-lotnisko-f', 'w-maly-nos-f', 'w-maska-f', 'w-maslo-f', 'w-maslo-jest-na-stole-f', 'w-mops-f', 'w-mops-ma-maly-nosek-f', 'w-nos-f', 'w-nosek-f', 'w-nosek-lisa-f', 'w-nowy-autobus-f', 'w-osa-f', 'w-osa-lata-nad-kapusta-f', 'w-pas-f', 'w-pasek-f', 'w-pasek-i-maska-f', 'w-pestka-f', 'w-piasek-f', 'w-piasek-w-sandalach-f', 'w-pies-f', 'w-pies-je-ananasa-f', 'w-pies-ma-nos-f', 'w-pies-saby-f', 'w-pisanka-f', 'w-sabina-nosi-sukienke-f', 'w-sabina-pije-sok-f', 'w-sad-f', 'w-salata-f', 'w-salata-i-ser-f', 'w-samochod-f', 'w-samolot-f', 'w-samolot-leci-nad-lasem-f', 'w-samolot-w-chmurach-f', 'w-sandaly-f', 'w-sanie-f', 'w-sanie-i-sarna-f', 'w-sanki-f', 'w-sanki-i-kask-f', 'w-sarna-stoi-w-sadzie-f', 'w-slodki-sok-f', 'w-slony-sos-f', 'w-smok-f', 'w-smok-ma-sanki-f', 'w-smok-w-sadzie-f', 'w-sobota-f', 'w-sok-f', 'w-sol-f', 'w-sos-f', 'w-sos-jest-slony-f', 'w-sosna-f', 'w-sowa-i-lis-f', 'w-sowa-lata-noca-f', 'w-sukienka-f', 'w-sukienka-sabiny-f', 'w-sum-f', 'w-syrena-plywa-w-basenie-f', 'w-tata-ma-kompas-f', 'w-tenis-f', 'w-w-sobote-jemy-bigos-f', 'w-wioslo-f', 'w-wlos-f', 'w-babcia-gotuje-zurek-f', 'w-bajgiel-f', 'w-bazant-chodzi-po-lace-f', 'w-bazant-f', 'w-beczka-f', 'w-burza-f', 'w-burza-nad-morzem-f', 'w-dlugie-rzesy-f', 'w-duza-zyrafa-f', 'w-filizanka-f', 'w-jarzebina-f', 'w-jezyk-f', 'w-jezyk-spi-pod-lisciem-f', 'w-jezyny-f', 'w-kaluza-f', 'w-kaluza-na-drodze-f', 'w-korzen-f', 'w-kozuch-f', 'w-lalka-f', 'w-lezak-f', 'w-lezak-na-plazy-f', 'w-lizak-f', 'w-lyzka-i-nozyczki-f', 'w-lyzwy-f', 'w-maly-jezyk-f', 'w-mama-prasuje-zelazkiem-f', 'w-melon-f', 'w-morze-f', 'w-na-plazy-stoi-lezak-f', 'w-na-rozy-siedzi-zuk-f', 'w-nad-morzem-jest-burza-f', 'w-nozyczki-f', 'w-ola-je-zelki-f', 'w-orzech-f', 'w-plaza-f', 'w-polana-f', 'w-roza-w-wazonie-f', 'w-rzeka-f', 'w-rzeka-jest-szeroka-f', 'w-rzepa-f', 'w-rzesy-f', 'w-rzodkiewka-f', 'w-rzodkiewka-i-rzepa-f', 'w-slodkie-jezyny-f', 'w-wazka-f', 'w-wazka-lata-nad-woda-f', 'w-wazka-nad-rzeka-f', 'w-wegiel-f', 'w-wieza-z-klockow-f', 'w-zaba-f', 'w-zaba-skacze-do-wody-f', 'w-zaba-wskoczyla-do-kaluzy-f', 'w-zagiel-f', 'w-zaglowka-f', 'w-zaglowka-na-morzu-f', 'w-zaglowka-plynie-po-morzu-f', 'w-zarowka-swieci-f', 'w-zelazko-f', 'w-zelazko-mamy-f', 'w-zeton-f', 'w-zima-jezdzimy-na-lyzwach-f', 'w-zmija-f', 'w-zmija-lezy-w-trawie-f', 'w-zoladz-f', 'w-zoladz-lezy-pod-debem-f', 'w-zolta-zaba-f', 'w-zolta-zarowka-f', 'w-zolte-zelki-f', 'w-zolty-zonkil-f', 'w-zolw-f', 'w-zolw-i-zuk-f', 'w-zolw-je-salate-f', 'w-zonkil-f', 'w-zuk-f', 'w-zuraw-ma-dlugie-nogi-f', 'w-zurek-z-jajkiem-f', 'w-zyrafa-je-liscie-f', 'w-ala-ma-latawiec-f', 'w-ala-ma-medal-f', 'w-auto-f', 'w-bal-f', 'w-biala-lilia-f', 'w-cebula-f', 'w-delfin-f', 'w-delfin-i-pelikan-f', 'w-delfin-lubi-plywac-f', 'w-fotel-f', 'w-hotel-f', 'w-jelen-f', 'w-jelen-stoi-na-polanie-f', 'w-kafel-f', 'w-koala-je-liscie-f', 'w-koala-na-drzewie-f', 'w-kolano-f', 'w-kolejka-f', 'w-kolejka-jedzie-do-lasu-f', 'w-lalka-lezy-na-fotelu-f', 'w-lalka-ma-lilie-f', 'w-lalka-ola-f', 'w-lampa-f', 'w-lampa-leona-f', 'w-lampa-stoi-na-stole-f', 'w-latawiec-ali-f', 'w-latawiec-f', 'w-lato-f', 'w-lemoniada-f', 'w-lena-ma-list-f', 'w-lena-pije-mleko-f', 'w-leon-ma-lizaka-f', 'w-lew-f', 'w-lew-lubi-lody-f', 'w-lilia-f', 'w-limonka-f', 'w-lina-f', 'w-lis-i-lew-f', 'w-lis-lubi-las-f', 'w-list-do-leny-f', 'w-lizak-dla-leny-f', 'w-lodowka-f', 'w-lody-f', 'w-lody-malinowe-f', 'w-lokomotywa-f', 'w-lokomotywa-i-kolejka-f', 'w-lupa-f', 'w-malina-f', 'w-malina-i-melon-f', 'w-maly-lew-f', 'w-mebel-f', 'w-medal-f', 'w-medal-leona-f', 'w-model-f', 'w-mol-f', 'w-motyl-lata-nad-laka-f', 'w-motyl-na-kwiatku-f', 'w-niebieski-balon-f', 'w-nowy-fotel-f', 'w-ola-lubi-maliny-f', 'w-ola-ma-balon-f', 'w-oliwki-f', 'w-pedzel-f', 'w-pelikan-f', 'w-pelikan-ma-dlugi-dziob-f', 'w-pilot-f', 'w-pilot-i-walizka-f', 'w-pilot-ma-walizke-f', 'w-pomelo-f', 'w-pudel-f', 'w-pudel-lezy-na-fotelu-f', 'w-telefon-f', 'w-telefon-lili-f', 'w-tulipan-f', 'w-tunel-f', 'w-ulica-f', 'w-walizka-f', 'w-zielona-limonka-f', 'w-agrafka-na-pokrowcu-f', 'w-akrobata-na-fotografii-f', 'w-banan-f', 'w-brat-ma-brazowy-kabriolet-f', 'w-but-f', 'w-do-grecji-jechalam-predkim-mikrobusem-f', 'w-dom-f', 'w-emigrant-na-okrecie-f', 'w-gracjan-sprawil-krysi-ogromna-przykrosc-f', 'w-grazyna-i-krystyna-gotuja-ogromny-groch-f', 'w-greczynka-z-mokradel-ma-grype-f', 'w-grek-gryzie-okropna-bulke-grahamke-f', 'w-grekowi-spodobala-sie-corka-krawca-z-krakowa-f', 'w-jablko-f', 'w-jajko-f', 'w-kacper-pokroil-krewetki-na-salatke-f', 'w-kilogram-winogron-f', 'w-kiwi-f', 'w-kot-f', 'w-krasnal-ma-kredki-f', 'w-kredki-krysi-f', 'w-kret-w-kryjowce-f', 'w-krysia-pokolorowala-krowe-na-granatowo-f', 'w-malpa-f', 'w-mikroby-pod-mikroskopem-f', 'w-mokry-bobr-f', 'w-na-ekranie-widac-akrobatke-niosaca-gramofon-f', 'w-nakruszenie-okruchami-f', 'w-niedyskretny-biograf-f', 'w-odkrycie-sekretu-f', 'w-ogrom-okrucienstwa-f', 'w-okragla-pokrywka-f', 'w-panda-f', 'w-pingwin-f', 'w-pogromca-tygrysow-f', 'w-pokretlo-agregatu-f', 'w-stokrotki-w-ogrodzie-f', 'w-tygrys-w-ogrodzie-f', 'w-ukrainski-imigrant-f', 'w-w-grabowie-w-ogrodzie-kramarza-rosna-krokusy-f', 'w-w-kredensie-leza-kredki-gracji-f', 'w-w-naszym-ogrodku-mieszka-krecik-f', 'w-wygrana-nagroda-f', 'w-zagraniczny-kongresmen-f', 'w-zebra-i-kobra-f', 'w-zielony-krokodyl-f', 'w-badacz-f', 'w-bicz-f', 'w-biegacz-f', 'w-boczek-f', 'w-buleczka-f', 'w-car-f', 'w-czajka-f', 'w-czajnik-f', 'w-czapeczka-f', 'w-czapka-f', 'w-czapla-f', 'w-czar-f', 'w-czas-f', 'w-czekolada-f', 'w-czolg-f', 'w-czolno-f', 'w-czolo-f', 'w-czosnek-f', 'w-czubek-f', 'w-czulki-f', 'w-czytanka-f', 'w-kaszka-f', 'w-klucz-f', 'w-kluczyk-f', 'w-kolacz-f', 'w-kubeczek-f', 'w-liczydlo-f', 'w-mecz-f', 'w-miecz-f', 'w-miseczka-f', 'w-mleczko-f', 'w-oczy-f', 'w-odkurzacz-f', 'w-paczek-f', 'w-paczka-f', 'w-plywacz-f', 'w-puchacz-f', 'w-skoczek-f', 'w-sloneczko-f', 'w-smycz-f', 'w-spawacz-f', 'w-tecza-f', 'w-teczka-f', 'w-tkacz-f', 'w-uczen-f', 'w-wspinacz-f', 'w-czarna-czapka-f', 'w-czarna-czapla-f', 'w-czarownica-na-miotle-f', 'w-czerwone-czeresnie-f', 'w-czerwony-czolg-f', 'w-czosnek-i-pieczarki-f', 'w-czubek-nosa-f', 'w-duza-paczka-f', 'w-goracy-czajnik-f', 'w-kaczka-w-beczce-f', 'w-kluczyk-do-teczki-f', 'w-kurczak-i-boczek-f', 'w-madry-czarodziej-f', 'w-mecz-w-sobote-f', 'w-mleczko-w-kubeczku-f', 'w-paczek-z-czekolada-f', 'w-sloneczko-w-czerwcu-f', 'w-tecza-nad-laka-f', 'w-uczen-z-teczka-f', 'w-zloty-klucz-f', 'w-biegacz-wygral-mecz-f', 'w-czajnik-stoi-na-kuchence-f', 'w-czapla-stoi-w-wodzie-f', 'w-czarodziej-ma-czapke-f', 'w-czarownica-ma-kota-f', 'w-kaczka-czeka-nad-woda-f', 'w-kuba-je-czeresnie-f', 'w-kuba-ma-miecz-f', 'w-kurczak-je-ziarenka-f', 'w-mama-kroi-czosnek-f', 'w-mleczko-jest-w-kubeczku-f', 'w-nad-lasem-jest-tecza-f', 'w-ola-dostala-paczke-f', 'w-puchacz-czuwa-w-nocy-f', 'w-tata-ma-klucz-f', 'w-tata-wlacza-odkurzacz-f', 'w-tomek-je-paczek-f', 'w-trebacz-gra-na-trabce-f', 'w-uczen-czyta-czytanke-f', 'w-w-czwartek-jemy-paczki-f']);
 function playFile(src, text, f) {
   return new Promise(res => {
     const a = new Audio(src); player = a;
@@ -1223,7 +1247,6 @@ function path() {
   app.innerHTML = `${bar('sounds')}
     <h1 class="sm">${s.title ? esc(s.title) : `Głoska <span class="L ${s.label.length > 2 ? 'lg' : ''}">${esc(s.label)}</span>`}</h1>
     <p class="pick-lv">Wybierz swój poziom</p>
-    <p class="today">Dziś: <b>${todayPaws()}</b> ${plPaw(todayPaws())} <span class="hint" style="white-space:nowrap">· naklejki dnia: ${dayCount()} z ${DAILY_N}</span></p>
     <ol class="path">${L.map((l, i) => {
       const k = l.acts.filter(a => doneM()[`${s.id}:${l.id}:${a.id}`]).length;
       return `<li><button class="step wash ${k === l.acts.length ? 'fin' : ''}" data-act="level" data-i="${i}">
@@ -1301,7 +1324,7 @@ function buildRounds(s, A) {
   if (A.type === 'pos') return fresh(key, pics.filter(w => !RULES[s.id] || hits(w[0], s.id).length === 1), 6, taken).map(w => ({ item: w }));
   if (A.type === 'warm') {
     const slot = w => w[0] === 'Figury na suficie' ? 'fig' : w[0];
-    return fresh('warm:' + A.wk, A.items, 4, taken, slot).map(w => ({ item: w[0] === 'Figury na suficie' ? figure() : w, need: 10, got: 0 }));
+    return fresh('warm', A.items, 4, taken, slot).map(w => ({ item: w[0] === 'Figury na suficie' ? figure() : w, need: w[0] === 'Malowanie sufitu' ? RAINBOW.length : 10, got: 0 }));
   }
   if (A.type === 'dice') return [0, 1, 2, 3].map(() => ({ six: null, roll: null, need: 5, got: 0 }));
   const list = A.shuffle ? fresh(A.id === 'sen' && s.id === 'rcl' ? 'r:sen' : ['phr', 'sen', 'prep'].includes(A.id) ? `${s.id}:${A.id}` : A.id === 'cw' ? 'w:' + s.id : key, A.items, A.take || 8, taken) : A.items;
@@ -1327,13 +1350,135 @@ function instrText() {
     pairs: `Posłuchaj. Które słowo ${said} ${catName()}?`,
     pos: `Gdzie słychać ${s.label}? Na początku, w środku czy na końcu?`,
     rep: `Posłuchaj i powtórz ${r.need} razy. Po każdym razie dotknij łapki.`,
-    warm: 'Zrób ćwiczenie 10 razy. Liczymy łapkami!',
+    warm: `Zrób ćwiczenie ${r.need} razy. Liczymy łapkami!`,
     dice: 'Rzuć kostką i powtórz słowo 5 razy.'
   }[S.id];
 }
 const pawsHTML = r => `<div class="pawrow"><img class="mow" src="ui/mow.webp" alt=""><div class="paws ${r.need > 5 ? 'many' : ''}" role="group" aria-label="Powtórzenia">${Array.from({ length: r.need }, (_, i) =>
-  `<button class="paw ${i < r.got ? 'on' : ''}" data-act="paw" aria-label="Powtórzenie ${i + 1}">${paw()}${i === r.got ? '<img class="hand" src="ui/hand.webp" alt="">' : ''}</button>`).join('')}</div></div>
+  `<button class="paw ${i < r.got ? 'on' : ''}" data-act="paw" ${r.need === RAINBOW.length && r.item && r.item[0] === 'Malowanie sufitu' ? `style="--c:${RAINBOW[i][0]}"` : ''} aria-label="Powtórzenie ${i + 1}">${paw()}${i === r.got ? '<img class="hand" src="ui/hand.webp" alt="">' : ''}</button>`).join('')}</div></div>
   <p class="hint center">${r.got} z ${r.need}</p>`;
+/* hold timer: the child picks how long to hold, each paw counts down before it is filled */
+const HOLD = ['Przysysanie', 'Przyklejony język', 'Język śpi na dole'], HOLD_SECS = [2, 5, 7, 10];
+const holdSec = () => store.get('holdSec', HOLD_SECS[0]);
+const holdHTML = () => `<div class="hold"><p class="hint center">Ile sekund wytrzymasz? Wybierz, dotknij łapki lub koła i trzymaj do zera.</p>
+  <div class="secs" role="group" aria-label="Ile sekund">${HOLD_SECS.map(n => `<button data-act="sec" data-s="${n}" aria-pressed="${n === holdSec()}">${n} s</button>`).join('')}</div>
+  <button class="dial" data-act="paw" aria-label="Start"><svg viewBox="0 0 200 200" aria-hidden="true"><circle class="arc" cx="100" cy="100" r="87" transform="rotate(-90 100 100)"/><g class="head"><image href="ex/timer-paw.webp" x="83" y="-3" width="34" height="32"/></g></svg>
+  <span class="count" aria-live="polite">${holdSec()}</span></button></div>`;
+/* the pink arc and the paw travel once round the ring in exactly the chosen number of seconds.
+   Drawn frame by frame with plain SVG attributes, which every browser handles. */
+const RING = 2 * Math.PI * 87;
+function drawSweep(box, part) {
+  const arc = box.querySelector('.arc');
+  arc.style.strokeDasharray = `${RING * part} ${RING}`;
+  arc.style.opacity = part ? 1 : 0;
+  box.querySelector('.head').setAttribute('transform', `rotate(${360 * part} 100 100)`);
+}
+function sweep(box, secs) {
+  const start = performance.now();
+  const step = () => {
+    if (!box.isConnected) return;
+    const part = Math.min(1, (performance.now() - start) / (secs * 1000));
+    drawSweep(box, part);
+    if (part < 1) box.frame = requestAnimationFrame(step);
+  };
+  step();
+}
+const unsweep = box => { cancelAnimationFrame(box.frame); drawSweep(box, 0); };
+/* resolves true at zero, false if the child left the screen meanwhile */
+function countdown(box) {
+  return new Promise(res => {
+    const num = box.querySelector('.count'), btns = box.querySelectorAll('button'); let left = holdSec();
+    box.classList.add('run'); btns.forEach(b => b.disabled = true); num.textContent = left; unsweep(box); sweep(box, left);
+    const t = setInterval(() => {
+      if (!box.isConnected) { clearInterval(t); return res(false); }
+      num.textContent = --left;
+      if (left > 0) return;
+      clearInterval(t); box.classList.remove('run'); btns.forEach(b => b.disabled = false); res(true);
+    }, 1000);
+  });
+}
+/* lift timer for 'Winda': a random floor 1–5, one second per floor */
+const FLOORS = 5;
+let lastFloor = 0;
+const randomFloor = () => (lastFloor = shuffle([1, 2, 3, 4, 5].filter(n => n !== lastFloor))[0]);
+const liftText = n => `Winda jedzie na piętro ${n}. Dotknij łapki, otwieraj i zamykaj buzię, aż dojedzie.`;
+const liftHTML = () => { const to = randomFloor(); return `<div class="lift" data-to="${to}"><p class="hint center">${liftText(to)}</p>
+  <div class="shaft" aria-hidden="true">${[5, 4, 3, 2, 1, 0].map(n => `<div class="floor ${n === to ? 'goal' : ''}" data-n="${n}"><b>${n || 'P'}</b></div>`).join('')}
+    <div class="cabin"><img src="${catF() ? 'luna' : 'lloyd'}.webp" alt=""></div></div>
+  <div class="count" aria-live="polite">P</div></div>`; };
+/* resolves true on arrival, false if the child left the screen meanwhile */
+function ride(box) {
+  return new Promise(res => {
+    const to = +box.dataset.to, car = box.querySelector('.cabin'), num = box.querySelector('.count'); let at = 0;
+    box.classList.add('run'); car.style.transform = ''; num.textContent = 'P';
+    const t = setInterval(() => {
+      if (!box.isConnected) { clearInterval(t); return res(false); }
+      if (at < to) { at++; car.style.transform = `translateY(-${at * 100}%)`; num.textContent = at; return; }
+      clearInterval(t); res(true);
+    }, 1000);
+  });
+}
+/* after a short stop the lift goes down and gets a new floor */
+function resetLift(box) {
+  setTimeout(() => {
+    if (!box.isConnected) return;
+    const to = randomFloor(); box.dataset.to = to;
+    box.querySelector('p').textContent = liftText(to);
+    box.querySelectorAll('.floor').forEach(f => f.classList.toggle('goal', +f.dataset.n === to));
+    box.querySelector('.cabin').style.transform = ''; box.querySelector('.count').textContent = 'P';
+    setTimeout(() => box.classList.remove('run'), 700);
+  }, 900);
+}
+/* 'Malowanie sufitu': seven paws in rainbow colours, each paints one band of the ceiling */
+const RAINBOW = [['#e53935', 'czerwono'], ['#fb8c00', 'pomarańczowo'], ['#fdd835', 'żółto'], ['#43a047', 'zielono'],
+                 ['#29b6f6', 'niebiesko'], ['#3949ab', 'granatowo'], ['#8e24aa', 'fioletowo']];
+const paintText = got => got < RAINBOW.length ? `Teraz maluj sufit na <b style="border-bottom:6px solid ${RAINBOW[got][0]}">${RAINBOW[got][1]}</b>` : 'Tęcza gotowa!';
+const paintHTML = r => `<div class="paint"><p>${paintText(r.got)}</p><svg viewBox="0 0 240 125" aria-hidden="true">${RAINBOW.map(([c], i) => {
+  const R = 110 - i * 12;
+  return `<path d="M ${120 - R} 118 A ${R} ${R} 0 0 1 ${120 + R} 118" fill="none" stroke="${i < r.got ? c : '#e6e1d8'}" stroke-width="11"/>`; }).join('')}</svg></div>`;
+function paintNext(r) {
+  const box = app.querySelector('.paint'); if (!box) return;
+  box.querySelectorAll('path')[r.got - 1].setAttribute('stroke', RAINBOW[r.got - 1][0]);
+  box.querySelector('p').innerHTML = paintText(r.got);
+  addShare(10 / RAINBOW.length - 1); // seven paws count like ten towards the daily stickers
+}
+/* 'Piosenka la-la': notes float up the screen while the child sings */
+const notesHTML = () => `<div class="notes" aria-hidden="true">${Array.from({ length: 18 }, (_, i) =>
+  `<i style="left:${(i * 37) % 95}%;animation-duration:${4 + i % 4}s;animation-delay:-${(i * 0.7).toFixed(1)}s;font-size:${26 + (i % 3) * 12}px;color:${RAINBOW[i % RAINBOW.length][0]}">${['♪', '♫', '♩', '♬'][i % 4]}</i>`).join('')}</div>`;
+/* 'Wiaterek': a feather that flies on the child's "breath" */
+const featherHTML = () => `<div class="feather" aria-hidden="true"><svg viewBox="0 0 240 90">
+  <path d="M34 52 C60 14 130 4 226 24 C214 30 208 32 196 34 C206 36 212 38 218 42 C196 48 184 48 170 50 L186 58 C140 80 80 80 34 52Z" fill="#9fd3f2" stroke="#3d7fa8" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M10 62 C60 48 130 38 214 27" stroke="#2f6488" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+  <path d="M66 49 L96 24 M96 44 L130 17 M128 40 L166 17 M160 35 L194 20 M70 50 L104 68 M104 44 L138 66 M138 39 L168 56" stroke="#3d7fa8" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+</svg></div>`;
+function featherFly() {
+  const f = app.querySelector('.feather svg');
+  if (f) f.animate([
+    { transform: 'translate(-45%, 8px) rotate(-8deg)' }, { transform: 'translate(-8%, -22px) rotate(7deg)' },
+    { transform: 'translate(40%, 4px) rotate(-5deg)' }, { transform: 'translate(8%, 20px) rotate(10deg)' },
+    { transform: 'translate(-45%, 8px) rotate(-8deg)' }], { duration: 4500, easing: 'ease-in-out', iterations: Infinity });
+}
+/* 'Cukierek': Polish sweets float down the screen, one after another */
+const SWEETS = ['raczki', 'mella', 'fresh', 'irysy', 'zozole', 'kasztanki', 'malaga', 'tiki-taki', 'trufle', 'kukulki',
+  'ptasie-mleczko', 'krowki', 'michalki', 'sliwka', 'bajeczny'];
+const candyHTML = () => `<div class="candy" aria-hidden="true"></div>`;
+const candyPics = {};
+const candyPic = name => candyPics[name] || (candyPics[name] = Object.assign(new Image(), { src: `ex/cukierek-${name}.webp`, alt: '' }));
+function candyFall(queue = []) {
+  const box = app.querySelector('.candy');
+  if (!box) return;
+  if (!queue.length) queue = shuffle(SWEETS);
+  SWEETS.forEach(candyPic); // fetch them all early
+  const img = candyPic(queue[0]).cloneNode();
+  img.decode().catch(() => {}).then(() => {
+    if (!box.isConnected) return;
+    box.replaceChildren(img);
+    img.style.left = `${Math.random() * Math.max(0, innerWidth - Math.min(170, innerWidth * .4))}px`;
+    const tilt = Math.random() * 30 - 15;
+    img.animate([{ transform: `translateY(-100%) rotate(${tilt}deg)` }, { transform: `translateY(${innerHeight}px) rotate(${-tilt}deg)` }],
+      { duration: 5000, easing: 'linear', fill: 'both' }).onfinish = () => img.isConnected && candyFall(queue.slice(1));
+  });
+}
 function round() {
   const r = S.rounds[S.i];
   S.tries = 0; S.locked = false;
@@ -1353,7 +1498,7 @@ function round() {
         <span class="boxes">${[0,1,2].map(j => `<i class="${j === k ? 'on' : ''}"></i>`).join('')}</span><span>${p}</span></button>`).join('')}</div>`;
   } else if (S.id === 'warm') {
     const [t, d] = r.item;
-    body = `<div class="warm">${(EXPIC[t] || []).length ? `<div class="faces">${EXPIC[t].map(f => `<img src="ex/${f}.webp" alt="">`).join('')}</div>` : ''}<h2>${esc(t)}</h2><p>${esc(d)}</p></div>${pawsHTML(r)}`;
+    body = `<div class="warm">${(EXPIC[t] || []).length ? `<div class="faces">${EXPIC[t].map(f => `<img src="ex/${f}.webp" alt="">`).join('')}</div>` : ''}<h2>${esc(t)}</h2><p>${esc(d)}</p></div>${HOLD.includes(t) ? holdHTML() : t === 'Winda' ? liftHTML() : t === 'Malowanie sufitu' ? paintHTML(r) : t === 'Piosenka la-la' ? notesHTML() : t === 'Cukierek' ? candyHTML() : t === 'Wiaterek' ? featherHTML() : ''}${pawsHTML(r)}`;
   } else if (S.id === 'dice') {
     if (!r.six) diceCards(r);
     body = `<div class="dgrid">${r.six.map(([w, em], k) => `<div class="dcard wash ${r.roll === k ? 'on' : r.roll !== null ? 'off' : ''}">${dieFace(k + 1)}<span class="em" aria-hidden="true">${P(em)}</span><span class="w">${esc(w)}</span></div>`).join('')}</div>
@@ -1366,6 +1511,9 @@ function round() {
   }
   app.innerHTML = `${bar('level')}<section class="panel"><div class="instr">${cat()}<p>${esc(instrText())}</p>
     <button class="replay2" data-act="replay" aria-label="Słuchaj jeszcze raz"></button></div>${body}</section>`;
+  candyFall();
+  featherFly();
+  restPaws();
   if (!(S.id === 'dice' && r.roll === null && S.i > 0)) prompt();
 }
 async function prompt() {
@@ -1414,10 +1562,36 @@ async function answer(el, correct) {
     say('Spróbuj jeszcze raz.', 'retry');
   }
 }
+/* at least 2 seconds between two paws, so they cannot be clicked through */
+const PAW_GAP = 2000;
+let lastPaw = 0;
+function restPaws() {
+  const box = app.querySelector('.paws'), left = lastPaw + PAW_GAP - Date.now();
+  if (!box || left <= 0) return;
+  box.classList.add('wait'); setTimeout(() => box.classList.remove('wait'), left);
+}
 async function pawTap() {
+  if (Date.now() - lastPaw < PAW_GAP) return;
   const r = S.rounds[S.i];
   if (S.locked || r.got >= r.need || (S.id === 'dice' && r.roll === null)) return;
-  r.got++; earn(1); if (S.id !== 'warm') addRep();
+  const lift = app.querySelector('.lift');
+  if (lift) {
+    if (lift.classList.contains('run')) return;
+    stopAll();
+    if (!await ride(lift)) return;
+    chime(true); resetLift(lift);
+  }
+  const box = app.querySelector('.hold');
+  if (box) {
+    if (box.classList.contains('run')) return;
+    stopAll();
+    if (!await countdown(box)) return;
+    setTimeout(() => { if (!box.classList.contains('run')) { box.querySelector('.count').textContent = holdSec(); unsweep(box); } }, 1500); // let the child see the 0
+    chime(true);
+  }
+  r.got++; lastPaw = Date.now(); earn(1); if (S.id !== 'warm') addRep();
+  restPaws();
+  paintNext(r);
   const btns = app.querySelectorAll('.paw'); btns[r.got - 1].classList.add('on', 'pop');
   const hd = app.querySelector('.paw .hand'); if (hd) { if (btns[r.got]) btns[r.got].appendChild(hd); else hd.remove(); }
   const h = app.querySelector('.pawrow + .hint'); if (h) h.textContent = `${r.got} z ${r.need}`;
@@ -1533,6 +1707,12 @@ app.addEventListener('click', e => {
   else if (a === 'sound') { snd = SOUNDS.find(s => s.id === b.dataset.id); say('Wybierz swój poziom!', 'choose-level'); show(path); }
   else if (a === 'level') { stopAll(); show(level, +b.dataset.i); }
   else if (a === 'paw') pawTap();
+  else if (a === 'sec') {
+    store.set('holdSec', +b.dataset.s);
+    b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+    b.closest('.hold').querySelector('.count').textContent = b.dataset.s;
+    unsweep(b.closest('.hold'));
+  }
   else if (a === 'album') { stopAll(); openOver(album); }
   else if (a === 'roll') roll();
   else if (a === 'calm') { calM = new Date(calM.getFullYear(), calM.getMonth() + +b.dataset.d, 1); calendar(); }
