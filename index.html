@@ -1261,13 +1261,18 @@ function history(key) {
       store.set('used', { day: today(), now: move(day), all: move(all), k: { ...k, [key]: move(list) } });
     } };
 }
+const isVer = n => n.includes('Veronika');
 /* pick n different items: not shown today first, then never used, then used longest ago; never the same one twice in a session */
 function fresh(key, items, n, taken = new Set(), name = x => x[0]) {
   const h = history(key), seen = new Set(taken);
-  const pick = shuffle(items).sort((a, b) => h.cmp(name(a), name(b))).filter(x => !seen.has(name(x)) && seen.add(name(x))).slice(0, n);
+  let ver = 0; // at most one sentence about Veronika in a set
+  const pick = shuffle(items).sort((a, b) => h.cmp(name(a), name(b))).filter(x => !seen.has(name(x)) && !(isVer(name(x)) && ver++) && seen.add(name(x))).slice(0, n);
   h.add(pick.map(name));
   pick.forEach(x => taken.add(name(x)));
-  return shuffle(pick);
+  const out = shuffle(pick), i = out.findIndex(x => isVer(name(x)));
+  // never first or last, so two sets in a row cannot put two of them next to each other
+  if (out.length > 2 && (i === 0 || i === out.length - 1)) [out[i], out[1]] = [out[1], out[i]];
+  return out;
 }
 function buildRounds(s, A) {
   const avoid = s.avoid || [], key = 'w:' + s.id, taken = new Set();
@@ -1468,7 +1473,7 @@ function album() {
     <p class="kd">Wszystkie ćwiczenia <b>jednej głoski</b> to połowa naklejek dnia. Jutro czekają <b>nowe</b> naklejki.</p>
     <div class="meter" aria-label="Naklejki dnia"><i style="width:${Math.max(3, Math.min(100, dayShare().v / 2 * 100))}%"></i></div>
     <p class="hint center">${dayCount()} z ${DAILY_N}</p>
-    <div class="album">${D.map(([t, em, nm]) => has('d' + t) ? stk(t - 1, em, nm) : `<span class="stk lock"><span class="q">?</span><small>jeszcze ${dayMissing(t)} ${plPaw(dayMissing(t))}</small></span>`).join('')}</div></div>
+    <div class="album">${D.map(([t, em, nm]) => has('d' + t) ? stk(t - 1, em, nm) : `<span class="stk lock"><span class="q">?</span><small>${todayPaws() + dayMissing(t)} ${plPaw(todayPaws() + dayMissing(t))}</small></span>`).join('')}</div></div>
     <div class="kind"><h3 class="sth">2. Nagrody ${dog} <span class="hint">${n ? `${n} ${n === 1 ? 'dzień' : 'dni'} z rzędu` : 'zacznij serię dziś'}</span></h3>
     <p class="kd">Ćwicz <b>codziennie</b> (co najmniej ${ACTIVE} łapek), a ${catName()} dostaje kolejną nagrodę i ją nosi. Po dniu bez ćwiczeń seria zaczyna się od nowa.</p>
     ${grid(STREAK, 's', t => `${t} dni z rzędu`)}
