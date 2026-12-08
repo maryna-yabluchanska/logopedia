@@ -837,14 +837,23 @@ const goBack = () => { const h = backStack.pop(); if (!h) return show(home); her
    - STREAK: days in a row with practice (a day counts from 10 paws) */
 /* big collection: first sticker at 200 paws, then every 200 */
 const STICKERS = [['🐟','Rybka'],['🧶','Kłębek'],['🥛','Mleczko'],['🐭','Myszka'],['🍭','Lizak'],['🧁','Babeczka'],['🧸','Miś'],['🚀','Rakieta'],['🏅','Medal'],['🏆','Puchar'],['🌟','Gwiazdka'],['ph:tygrys-w-ogrodzie','Tygrysek']].map((x, i) => [(i + 1) * 200, ...x]);
-/* DAILY stickers: all exercises of ONE sound = HALF of the day's stickers (4 of 8).
-   Every day brings a different set of eight pictures. */
+/* DAILY stickers: all exercises of ONE sound = HALF of the day's stickers (8 of 16).
+   112 pictures = 7 days without a repeat. */
 const DAILY_POOL = [['🎈','Balonik'],['🐞','Biedronka'],['🦋','Motylek'],['🐸','Żabka'],['🌈','Tęcza'],['🍦','Lody'],['🍩','Pączek'],['🐧','Pingwin'],
   ['pic:delfin','Delfin'],['pic:kangur','Kangur'],['pic:wiewiorka','Wiewiórka'],['pic:renifer','Renifer'],['🦁','Lew'],['🐨','Koala'],['🦒','Żyrafa'],['🐢','Żółw'],
   ['🦊','Lisek'],['🦉','Sowa'],['🦔','Jeżyk'],['🦓','Zebra'],['🐯','Tygrys'],['🦕','Dinozaur'],['🐼','Panda'],['🐵','Małpka'],
   ['pic:smok','Smok'],['pic:krab','Krab'],['pic:pelikan','Pelikan'],['pic:strus','Struś'],['pic:jelen','Jelonek'],['pic:sarna','Sarenka'],['pic:mops','Mops'],['pic:latawiec','Latawiec'],
-  ['🤖','Robot'],['🚀','Rakieta'],['✈️','Samolot'],['🍒','Wisienki'],['🍍','Ananas'],['🌹','Róża'],['👑','Korona'],['🌼','Stokrotka']];
-const DAILY_N = 8;
+  ['🤖','Robot'],['🚀','Rakieta'],['✈️','Samolot'],['🍒','Wisienki'],['🍍','Ananas'],['🌹','Róża'],['👑','Korona'],['🌼','Stokrotka'],
+  ['pic:akrobata','Akrobata'],['🚌','Autobus'],['🍌','Banan'],['pic:bazant','Bażant'],['🦫','Bóbr'],['🧙','Czarodziej'],['pic:czarodziejka','Czarodziejka'],['🍫','Czekolada'],
+  ['🏠','Domek'],['pic:dromader','Wielbłąd'],['🍐','Gruszka'],['🍎','Jabłko'],['🦆','Kaczka'],['🌵','Kaktus'],['pic:kanarek','Kanarek'],['👒','Kapelusz'],
+  ['pic:karuzela','Karuzela'],['🧑‍🚀','Kosmonauta'],['🐱','Kotek'],['pic:krasnal','Krasnal'],['🖍️','Kredki'],['🐊','Krokodyl'],['🐮','Krówka'],['pic:kurczak','Kurczak'],
+  ['🦙','Lama'],['pic:lemoniada','Lemoniada'],['🍭','Lizak'],['pic:malina','Malina'],['🥕','Marchewka'],['🏅','Medal'],['pic:melon','Melon'],['pic:muchomor','Muchomor'],
+  ['🐚','Muszelka'],['🐭','Myszka'],['pic:okret','Okręt'],['pic:parasol','Parasol'],['🐶','Piesek'],['pic:pisanka','Pisanka'],['🧸','Miś'],['pic:rekin','Rekin'],
+  ['pic:rower','Rower'],['🐟','Rybka'],['pic:samochod','Samochód'],['🛷','Sanki'],['pic:serce','Serce'],['pic:sloneczko','Słoneczko'],['pic:strazak','Strażak'],['pic:sukienka','Sukienka'],
+  ['pic:syrena','Syrenka'],['🧣','Szalik'],['pic:szop','Szop'],['pic:szyszka','Szyszka'],['pic:tapir','Tapir'],['pic:traktor','Traktor'],['pic:trampolina','Trampolina'],['🚋','Tramwaj'],
+  ['pic:truskawka','Truskawka'],['pic:tulipan','Tulipan'],['pic:wazka','Ważka'],['pic:wiatrak','Wiatrak'],['🦦','Wydra'],['pic:zaglowka','Żaglówka'],['pic:zonkil','Żonkil'],['🦬','Żubr'],
+  ['pic:zuraw','Żuraw'],['pic:kasztan','Kasztan'],['pic:rogal','Rogal'],['pic:krokus','Krokus'],['pic:pioropusz','Pióropusz'],['pic:tron','Tron'],['pic:zelki','Żelki'],['pic:morela','Morela']];
+const DAILY_N = 16;
 const dayNo = () => { const d = new Date(); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };
 const daily = () => Array.from({ length: DAILY_N }, (_, i) => [i + 1, ...DAILY_POOL[(dayNo() * DAILY_N + i) % DAILY_POOL.length]]);
 /* paws given by all exercises of one sound, done once each */
@@ -1403,13 +1412,14 @@ function end() {
   const first = S.gift === undefined; // end() runs again after Back from album/settings
   if (first) { S.newDay = awardDaily(); S.gift = award(); }
   const newDay = S.newDay, one = S.gift, more = waiting().length, D = daily(), nd = D.find(x => !has('d' + x[0])), got = D.filter(x => has('d' + x[0]));
-  const shown = newDay.length ? newDay : got.slice(-1);
+  const toNext = nd ? Math.max(3, Math.min(100, (dayShare().v - needShare(nd[0] - 1)) / needShare(1) * 100)) : 0;
   const kind = one && STREAK.includes(one) ? `Nowa nagroda ${catF() ? 'Luny' : 'Lloyda'}!` : 'Nowa naklejka w wielkiej kolekcji!';
   if (first && (newDay.length || one)) setTimeout(() => chime(true), 700);
   app.innerHTML = `${bar('level')}<section class="panel end"><div class="doodles endpic"><img class="dz" src="ui/burst.webp" alt="" style="left:-90px;top:0;width:84px"><img class="dz" src="ui/sparkle.webp" alt="" style="right:-70px;top:10px;width:58px"><img class="dz" src="ui/star.webp" alt="" style="right:-50px;bottom:0;width:40px">${cat()}</div>
     <h2>${cheer()}, ${esc(profile.name)}!</h2>
     <p class="earned">${pawIcon()} <b>+${S.earned}</b> ${S.earned === 1 ? 'łapka' : (S.earned % 10 >= 2 && S.earned % 10 <= 4 && (S.earned % 100 < 12 || S.earned % 100 > 14)) ? 'łapki' : 'łapek'}</p>
-    ${shown.length ? `<div class="newst"><p>${newDay.length ? 'Nowa naklejka dnia!' : 'Twoja naklejka dnia'}</p>${shown.map(x => stk(x[0] - 1, x[1], x[2], newDay.length ? 'pop' : '')).join('')}</div>` : ''}
+    ${newDay.length ? `<div class="newst"><p>${newDay.length > 1 ? 'Nowe naklejki dnia!' : 'Nowa naklejka dnia!'}</p>${newDay.map(x => stk(x[0] - 1, x[1], x[2], 'pop')).join('')}</div>` : ''}
+    ${nd ? `<div class="meter" aria-label="Postęp do następnej naklejki dnia"><i style="width:${toNext}%"></i></div>` : ''}
     <p class="hint">${nd ? `Naklejki dnia: ${got.length} z ${DAILY_N}. Do następnej („${esc(nd[2])}”) brakuje ${dayMissing(nd[0])} ${plPaw(dayMissing(nd[0]))}.` : 'Wszystkie naklejki dnia zebrane!'}</p>
     ${one ? `<div class="newst"><p>${kind}</p>${stk(0, one[1], one[2], 'pop')}${more ? `<p class="hint">Następna czeka po kolejnym ćwiczeniu!</p>` : ''}</div>` : ''}
     <p class="hint">Dziś razem: <b>${todayPaws()}</b> ${plPaw(todayPaws())}</p>
